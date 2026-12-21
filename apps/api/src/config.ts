@@ -162,7 +162,13 @@ export const config = {
    */
   inboundReplyAddress: env("INBOUND_REPLY_ADDRESS"),
 
-  // Anthropic
+  // AI provider for reminder drafts, reply classification and reply suggestions.
+  // AI_PROVIDER = "openai" | "anthropic"; empty = whichever key is set (OpenAI first).
+  // No key at all = keyword/mock mode.
+  aiProvider: env("AI_PROVIDER").toLowerCase(),
+  openaiApiKey: env("OPENAI_API_KEY"),
+  /** No default: OpenAI retires models often, so the operator names a current one. */
+  openaiModel: env("OPENAI_MODEL"),
   anthropicApiKey: env("ANTHROPIC_API_KEY"),
   anthropicModel: env("ANTHROPIC_MODEL", "claude-sonnet-4-5"),
 
@@ -243,6 +249,12 @@ export function validateProductionConfig(): void {
     config.superAdminPassword !== "admin123" && config.superAdminPassword.length >= 12,
     "SUPER_ADMIN_PASSWORD (not the default, 12+ characters)",
   );
+
+  // AI is optional, but a chosen provider must be complete.
+  need(["", "openai", "anthropic"].includes(config.aiProvider), `AI_PROVIDER must be "openai" or "anthropic" (got "${config.aiProvider}")`);
+  if (config.aiProvider === "openai") need(Boolean(config.openaiApiKey), "OPENAI_API_KEY (AI_PROVIDER=openai)");
+  if (config.aiProvider === "anthropic") need(Boolean(config.anthropicApiKey), "ANTHROPIC_API_KEY (AI_PROVIDER=anthropic)");
+  if (config.openaiApiKey && config.aiProvider !== "anthropic") need(Boolean(config.openaiModel), "OPENAI_MODEL (e.g. a current small model from OpenAI's model list)");
 
   // Stripe is all-or-nothing.
   const stripeAny = Boolean(config.stripeSecretKey || config.stripeConnectClientId || config.stripeWebhookSecrets.length);

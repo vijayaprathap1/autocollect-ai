@@ -11,7 +11,7 @@ import { cn } from "@/components/ui";
  * retention). Update them when that behaviour changes, and bump LAST_UPDATED.
  * OPERATOR is the legal party customers contract with.
  */
-const LAST_UPDATED = "8 October 2026";
+const LAST_UPDATED = "21 December 2026";
 const OPERATOR = "an individual proprietor based in India, trading as AutoCollect AI";
 
 const Mail = () => (
@@ -297,7 +297,7 @@ const SUBPROCESSORS = [
   ["Postmark (ActiveCampaign)", "Sending and receiving email", "United States"],
   ["Stripe", "Subscription billing; invoice sync and payment links when you connect Stripe", "United States"],
   ["Intuit QuickBooks", "Invoice sync, only when you connect QuickBooks", "United States"],
-  ["Anthropic", "AI classification of replies and drafted responses, when enabled", "United States"],
+  ["OpenAI", "AI classification of replies and drafted responses, when enabled", "United States"],
   ["Twilio", "SMS reminders, only when enabled for your workspace", "United States"],
   ["Google", "Sign-in, only when you choose “Continue with Google”", "United States"],
 ];

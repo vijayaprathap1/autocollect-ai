@@ -333,10 +333,11 @@ Each group is all-or-nothing: set **all** of its variables or none. Redeploy aft
 - [ ] twilio.com → buy a phone number; for US numbers complete **A2P 10DLC** registration.
 - [ ] `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (e.g. `+15551234567`).
 
-### AI reply classification (Anthropic)
+### AI reply classification (OpenAI, or Anthropic)
 Without a key, replies are classified by simple keyword rules.
-- [ ] console.anthropic.com → **API Keys → Create key**; add billing credit.
-- [ ] `ANTHROPIC_API_KEY`. Optionally set `ANTHROPIC_MODEL` (ask Claude for the current recommended model).
+- [ ] platform.openai.com → **API keys → Create new secret key**; add billing credit and set a monthly usage limit.
+- [ ] `AI_PROVIDER=openai`, `OPENAI_API_KEY`, and `OPENAI_MODEL` (required: a current small model id from OpenAI's model list).
+- [ ] To use Anthropic instead: `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, optionally `ANTHROPIC_MODEL`, and change the AI row of the sub-processor list in `apps/web/src/pages/Legal.tsx`.
 
 ---
 

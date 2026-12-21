@@ -3,8 +3,6 @@ import type { ReplyClassification, TenantTone } from "@autocollect/shared";
 import type { ClassifiedReply } from "./reply-policy.js";
 import { captureException } from "./observability.js";
 
-/** AI drafting (Anthropic). Falls back to deterministic mock drafts when no key is set. */
-export const aiEnabled = Boolean(config.anthropicApiKey);
 
 export type Draft = { stepKey: string; subject: string; body: string };
 
@@ -44,23 +42,76 @@ function parseModelJson(raw: string): unknown {
   return JSON.parse(start > 0 ? cleaned.slice(start) : cleaned);
 }
 
-async function anthropicFetch(body: unknown): Promise<string> {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+export type AiProvider = "openai" | "anthropic";
+
+/**
+ * Which provider serves AI calls: AI_PROVIDER if set, otherwise whichever key is
+ * configured (OpenAI first). null = keyword/mock mode.
+ */
+export function resolveAiProvider(c: { aiProvider: string; openaiApiKey: string; anthropicApiKey: string } = config): AiProvider | null {
+  if (c.aiProvider === "openai") return c.openaiApiKey ? "openai" : null;
+  if (c.aiProvider === "anthropic") return c.anthropicApiKey ? "anthropic" : null;
+  if (c.openaiApiKey) return "openai";
+  if (c.anthropicApiKey) return "anthropic";
+  return null;
+}
+
+export const aiProvider = resolveAiProvider();
+/** AI drafting/classification is live. Falls back to deterministic mock output when false. */
+export const aiEnabled = aiProvider !== null;
+
+/** Provider-neutral request: one system prompt and one user message. */
+type AiRequest = { max_tokens: number; system: string; messages: { role: "user"; content: string }[] };
+
+async function postJson(url: string, headers: Record<string, string>, body: unknown, label: string): Promise<unknown> {
+  const res = await fetch(url, {
     method: "POST",
-    signal: AbortSignal.timeout(20_000),
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": config.anthropicApiKey,
-      "anthropic-version": "2023-06-01",
-    },
+    signal: AbortSignal.timeout(30_000),
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
     const detail = await res.text();
-    throw new Error(`Anthropic error ${res.status}: ${detail.slice(0, 300)}`);
+    throw new Error(`${label} error ${res.status}: ${detail.slice(0, 300)}`);
   }
-  const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+  return res.json();
+}
+
+async function anthropicText(req: AiRequest): Promise<string> {
+  const data = (await postJson(
+    "https://api.anthropic.com/v1/messages",
+    { "x-api-key": config.anthropicApiKey, "anthropic-version": "2023-06-01" },
+    { model: config.anthropicModel, ...req },
+    "Anthropic",
+  )) as { content?: { type: string; text?: string }[] };
   return data.content?.find((c) => c.type === "text")?.text ?? "";
+}
+
+/** Exported for tests. */
+export async function openaiText(req: AiRequest): Promise<string> {
+  if (!config.openaiModel) throw new Error("OPENAI_MODEL is not set");
+  const data = (await postJson(
+    "https://api.openai.com/v1/chat/completions",
+    { Authorization: `Bearer ${config.openaiApiKey}` },
+    {
+      model: config.openaiModel,
+      messages: [{ role: "system", content: req.system }, ...req.messages],
+      // Newer OpenAI models reject max_tokens, and reasoning models spend part of
+      // this budget thinking, so allow headroom over the visible answer size.
+      max_completion_tokens: Math.max(req.max_tokens * 8, 2000),
+    },
+    "OpenAI",
+  )) as { choices?: { message?: { content?: string | null; refusal?: string | null } }[] };
+  const message = data.choices?.[0]?.message;
+  if (message?.refusal) throw new Error(`OpenAI refused: ${message.refusal.slice(0, 200)}`);
+  return message?.content ?? "";
+}
+
+/** Send one prompt to the configured provider and return its text answer. */
+async function aiText(req: AiRequest): Promise<string> {
+  if (aiProvider === "openai") return openaiText(req);
+  if (aiProvider === "anthropic") return anthropicText(req);
+  throw new Error("No AI provider configured");
 }
 
 function mockDrafts(tone: TenantTone): Draft[] {
@@ -97,9 +148,8 @@ function mockDrafts(tone: TenantTone): Draft[] {
   ];
 }
 
-async function anthropicDrafts(tone: TenantTone): Promise<Draft[]> {
-  const text = await anthropicFetch({
-      model: config.anthropicModel,
+async function modelDrafts(tone: TenantTone): Promise<Draft[]> {
+  const text = await aiText({
       max_tokens: 1500,
       system:
         "You write short, professional B2B invoice reminder emails for a SaaS called AutoCollect AI. " +
@@ -130,7 +180,7 @@ async function anthropicDrafts(tone: TenantTone): Promise<Draft[]> {
 
 export async function draftReminderTemplates(tone: TenantTone): Promise<Draft[]> {
   if (!aiEnabled) return mockDrafts(tone);
-  return anthropicDrafts(tone);
+  return modelDrafts(tone);
 }
 
 export { STEP_KEYS };
@@ -204,7 +254,7 @@ function promiseDateFrom(lower: string, now: Date): string | null {
 }
 
 /**
- * Deterministic keyword classifier: the classifier when no Anthropic key is
+ * Deterministic keyword classifier: the classifier when no AI key is
  * set, and the (never acted on) guess when the AI call fails.
  */
 function keywordClassify(text: string, now: Date): Omit<ClassifiedReply, "source"> {
@@ -227,9 +277,8 @@ function keywordClassify(text: string, now: Date): Omit<ClassifiedReply, "source
 
 const VALID_CLASSIFICATIONS: ReplyClassification[] = ["dispute", "promise", "question", "paid_claim", "junk"];
 
-async function anthropicClassify(text: string, now: Date): Promise<Omit<ClassifiedReply, "source">> {
-  const raw = await anthropicFetch({
-      model: config.anthropicModel,
+async function modelClassify(text: string, now: Date): Promise<Omit<ClassifiedReply, "source">> {
+  const raw = await aiText({
       max_tokens: 200,
       system:
         "You classify customer replies about unpaid invoices. " +
@@ -295,9 +344,9 @@ export async function classifyReplyWith(text: string, opts: ClassifyOptions, mod
   }
 }
 
-/** Classify an inbound customer reply. Keyword mode only when no Anthropic key is configured. */
+/** Classify an inbound customer reply. Keyword mode only when no AI key is configured. */
 export function classifyReply(text: string, opts: ClassifyOptions = {}): Promise<ClassifiedReply> {
-  return classifyReplyWith(text, opts, aiEnabled ? anthropicClassify : null);
+  return classifyReplyWith(text, opts, aiEnabled ? modelClassify : null);
 }
 
 export type ReplySuggestionInput = {
@@ -364,10 +413,9 @@ function mockSuggestReply(input: ReplySuggestionInput): { subject: string; body:
   }
 }
 
-async function anthropicSuggestReply(input: ReplySuggestionInput): Promise<{ subject: string; body: string } | null> {
+async function modelSuggestReply(input: ReplySuggestionInput): Promise<{ subject: string; body: string } | null> {
   if (input.classification === "junk") return null;
-  const raw = await anthropicFetch({
-      model: config.anthropicModel,
+  const raw = await aiText({
       max_tokens: 300,
       system:
         "You write short, professional replies for a small business owner to send to a customer about an invoice. " +
@@ -399,7 +447,7 @@ export async function suggestReply(
 ): Promise<{ subject: string; body: string } | null> {
   if (!aiEnabled) return mockSuggestReply(input);
   try {
-    return await anthropicSuggestReply(input);
+    return await modelSuggestReply(input);
   } catch {
     return mockSuggestReply(input);
   }

@@ -59,7 +59,7 @@ Routes are authenticated by default. Opt out via route `config`: `public: true` 
 Periodic jobs (dunning, QBO sync, Stripe backfill resume, housekeeping) are rows in `job_queue`. `src/worker.ts` (and the API process when `RUN_SCHEDULER` is true) claims them with `FOR UPDATE SKIP LOCKED` and a lease. Serverless hosts call `GET/POST /cron/dunning`, which enqueues the same jobs and runs them inline. The dunning engine's own lease still prevents a double credit charge. GitHub Actions is not on the schedule.
 
 ### External services and dev mocks
-Stripe (Connect + Billing), Postmark/SMTP email, Twilio SMS, QuickBooks, Anthropic (reply classification, `lib/ai.ts`), Google OAuth. Every one falls back to a local mock when its keys are empty; in dev, emails (verification, invites, reminders) are printed to the API console. `config.ts` distinguishes dev-like (`development`/`test`: mocks, simulators allowed) from production, and `validateProductionConfig()` refuses to start with missing/unsafe config.
+Stripe (Connect + Billing), Postmark/SMTP email, Twilio SMS, QuickBooks, OpenAI or Anthropic (`AI_PROVIDER`; reminder drafts and reply classification, `lib/ai.ts`), Google OAuth. Every one falls back to a local mock when its keys are empty; in dev, emails (verification, invites, reminders) are printed to the API console. `config.ts` distinguishes dev-like (`development`/`test`: mocks, simulators allowed) from production, and `validateProductionConfig()` refuses to start with missing/unsafe config.
 
 Webhooks (Stripe, Postmark inbound) are verified and processed idempotently (`lib/webhook-events.ts`). Reply-To addresses are signed per invoice (`lib/reply-address.ts`) to route inbound replies.
 
