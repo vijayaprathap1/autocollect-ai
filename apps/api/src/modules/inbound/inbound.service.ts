@@ -1,5 +1,6 @@
 import { servicePool } from "../../lib/db.js";
 import { classifyReply, suggestReply } from "../../lib/ai.js";
+import { decideReplyAction } from "../../lib/reply-policy.js";
 import type { ReplyClassification } from "@autocollect/shared";
 import { claimWebhookEvent, completeWebhookEvent, failWebhookEvent } from "../../lib/webhook-events.js";
 import { invoiceIdFromMailboxHash } from "../../lib/reply-address.js";
@@ -47,6 +48,8 @@ export type InboundResult = {
   matched: boolean;
   classification?: ReplyClassification;
   promiseDate?: string | null;
+  needsReview?: boolean;
+  reviewReason?: string | null;
   invoiceId?: string;
 };
 
@@ -118,7 +121,8 @@ export async function processInboundEmail(payload: PostmarkInboundPayload): Prom
     if (!resolved) return finish({ matched: false });
 
     const from = firstNameField(payload.FromFull);
-    const classification = await classifyReply(content);
+    const classification = await classifyReply(content, { headers: payload.Headers });
+    const decision = decideReplyAction(classification, new Date().toISOString().slice(0, 10));
 
     const invCtx = await servicePool.query<{
       amount_due: number; currency: string; due_date: string | null; payment_link: string | null; external_id: string | null;
@@ -137,10 +141,21 @@ export async function processInboundEmail(payload: PostmarkInboundPayload): Prom
     }).catch(() => null);
 
     const reply = await servicePool.query<{ id: string }>(
-      `INSERT INTO replies (tenant_id, invoice_id, channel, content, classification, promise_date, suggested_body)
-       VALUES ($1, $2, 'email', $3, $4, $5, $6)
+      `INSERT INTO replies (tenant_id, invoice_id, channel, content, classification, promise_date, suggested_body,
+                            confidence, needs_review, review_reason)
+       VALUES ($1, $2, 'email', $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
-      [resolved.tenant_id, resolved.invoice_id, content.slice(0, 5000), classification.classification, classification.promiseDate, suggestion?.body ?? null],
+      [
+        resolved.tenant_id,
+        resolved.invoice_id,
+        content.slice(0, 5000),
+        classification.classification,
+        classification.promiseDate,
+        suggestion?.body ?? null,
+        classification.confidence,
+        decision.needsReview,
+        decision.reviewReason,
+      ],
     );
     const replyId = reply.rows[0]?.id;
     await servicePool.query(`INSERT INTO audit_log (tenant_id, actor, action, detail) VALUES ($1, $2, 'reply_received', $3::jsonb)`, [
@@ -151,11 +166,16 @@ export async function processInboundEmail(payload: PostmarkInboundPayload): Prom
         classification: classification.classification,
         promise_date: classification.promiseDate,
         confidence: classification.confidence,
+        source: classification.source,
+        needs_review: decision.needsReview,
+        review_reason: decision.reviewReason,
       }),
     ]);
 
-    if (classification.classification === "dispute") {
+    if (decision.pause) {
       await servicePool.query(`UPDATE invoices SET status = 'paused', updated_at = now() WHERE id = $1 AND status = 'open'`, [resolved.invoice_id]);
+    }
+    if (decision.openDispute) {
       if (replyId) {
         await openDisputeFromReply(servicePool, {
           tenantId: resolved.tenant_id,
@@ -164,31 +184,34 @@ export async function processInboundEmail(payload: PostmarkInboundPayload): Prom
           text: content,
         }).catch((err) => captureException(err, { invoiceId: resolved.invoice_id, action: "open_dispute" }));
       }
-    } else if (classification.classification === "promise" && classification.promiseDate) {
+    } else if (decision.snoozeUntilPromise) {
       // Stay quiet until the day after the promised date, then resume if still unpaid.
       await servicePool.query(
         `UPDATE invoices SET snoozed_until = ($2::date + interval '1 day'), next_step_due_at = ($2::date + interval '1 day'), updated_at = now()
           WHERE id = $1 AND status = 'open'`,
-        [resolved.invoice_id, classification.promiseDate],
+        [resolved.invoice_id, decision.snoozeUntilPromise],
       );
       if (replyId && inv) {
         await recordPromiseFromReply(servicePool, {
           tenantId: resolved.tenant_id,
           invoiceId: resolved.invoice_id,
           replyId,
-          promiseDate: classification.promiseDate,
+          promiseDate: decision.snoozeUntilPromise,
           amount: Number(inv.amount_due),
           currency: inv.currency,
         }).catch((err) => captureException(err, { invoiceId: resolved.invoice_id, action: "record_promise" }));
       }
     }
 
-    await notifyTeam(resolved.tenant_id, resolved.invoice_id, classification.classification, content, from.Name ?? null).catch(() => {});
+    const notifyAs = decision.needsReview && classification.classification !== "paid_claim" ? "needs_review" : classification.classification;
+    await notifyTeam(resolved.tenant_id, resolved.invoice_id, notifyAs, content, from.Name ?? null).catch(() => {});
 
     return finish({
       matched: true,
       classification: classification.classification,
       promiseDate: classification.promiseDate,
+      needsReview: decision.needsReview,
+      reviewReason: decision.reviewReason,
       invoiceId: resolved.invoice_id,
     });
   } catch (err) {

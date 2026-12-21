@@ -11,7 +11,7 @@ export type InvoiceSource = "stripe" | "csv" | "qbo";
 export type MessageChannel = "email" | "sms";
 export type MessageStatus = "sent" | "delivered" | "opened" | "clicked" | "bounced" | "failed";
 
-export type ReplyClassification = "dispute" | "promise" | "question" | "junk";
+export type ReplyClassification = "dispute" | "promise" | "question" | "paid_claim" | "junk";
 
 export type WorkflowStep = {
   order: number;
@@ -123,6 +123,11 @@ export type Reply = {
   content: string;
   classification: ReplyClassification;
   promiseDate: string | null;
+  /** Classifier confidence 0..1; 0 means the AI call failed and a keyword guess was stored. */
+  confidence: number | null;
+  /** True when the reply had no automatic effect and a person must decide. */
+  needsReview: boolean;
+  reviewReason: string | null;
   resolved: boolean;
   createdAt: string;
 };

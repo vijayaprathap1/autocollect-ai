@@ -285,6 +285,16 @@ d("Customer journey: onboarding to reminder email, reply and payment", () => {
     const disputed = await call(owner, "GET", `/invoices/${ids.disputeInv}`);
     expect((disputed.body.invoice ?? disputed.body).status).toBe("paused");
 
+    // Mixed signals go to a person: no pause, no snooze, flagged for review.
+    const mixed = await call(owner, "POST", "/integrations/postmark/dev-inbound", {
+      invoiceId: ids.stripeInv,
+      text: "Sorry for the mistake on our side, we'll pay Friday.",
+    });
+    expect(mixed.status).toBe(200);
+    expect(mixed.body.needsReview).toBe(true);
+    const untouched = await call(owner, "GET", `/invoices/${ids.stripeInv}`);
+    expect((untouched.body.invoice ?? untouched.body).status).toBe("open");
+
     const replies = await call(owner, "GET", "/replies");
     expect(replies.status).toBe(200);
     const list = (replies.body.replies ?? replies.body.items) as { classification: string }[];

@@ -5,6 +5,11 @@ import { getReplies, replyAction, type ReplyInboxItem } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { useMe } from "@/lib/me";
 
+/** "paid_claim" -> "paid claim" for display. */
+function label(classification: string): string {
+  return classification.replace(/_/g, " ");
+}
+
 function ReplyCard({ reply }: { reply: ReplyInboxItem }) {
   const queryClient = useQueryClient();
   const [body, setBody] = useState(reply.suggestedBody ?? "");
@@ -30,12 +35,19 @@ function ReplyCard({ reply }: { reply: ReplyInboxItem }) {
     <div className="rounded-lg border border-line p-4">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2">
-          <Badge tone={reply.classification}>{reply.classification}</Badge>
+          <Badge tone={reply.classification}>{label(reply.classification)}</Badge>
+          {reply.needsReview ? <Badge tone="needs_review">Needs review</Badge> : null}
           <span className="font-medium">{reply.customerName ?? "Client"}</span>
           {reply.invoiceNumber ? <span className="text-xs text-muted">#{reply.invoiceNumber}</span> : null}
         </span>
         <span className="text-xs text-muted">{timeAgo(reply.createdAt)}</span>
       </div>
+
+      {reply.needsReview && reply.reviewReason ? (
+        <div className="mt-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-ink">
+          {reply.reviewReason}
+        </div>
+      ) : null}
 
       <blockquote className="mt-2 rounded-md bg-bg px-3 py-2 text-sm text-muted">
         {reply.content}
@@ -119,7 +131,7 @@ export function Replies() {
                 {done.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg/60 px-3 py-2 text-sm">
                     <span className="flex items-center gap-2">
-                      <Badge tone={r.classification}>{r.classification}</Badge>
+                      <Badge tone={r.classification}>{label(r.classification)}</Badge>
                       <span className="text-muted">
                         {r.customerName ?? "Client"}
                         {r.invoiceNumber ? ` · #${r.invoiceNumber}` : ""}

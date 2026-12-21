@@ -5,6 +5,7 @@ import { replyAddressFor } from "../../lib/reply-address.js";
 import { escapeHtml } from "../../lib/email-templates.js";
 import { sendEmail } from "../../lib/postmark.js";
 import { suggestReply } from "../../lib/ai.js";
+import type { ReplyClassification } from "@autocollect/shared";
 
 type ReplyRow = {
   id: string;
@@ -12,6 +13,9 @@ type ReplyRow = {
   content: string;
   classification: string;
   suggested_body: string | null;
+  needs_review: boolean;
+  review_reason: string | null;
+  confidence: number | null;
   resolved: boolean;
   created_at: string;
   customer_name: string | null;
@@ -27,13 +31,14 @@ export async function repliesRoutes(app: FastifyInstance) {
   app.get("/replies", async (req) => {
     const rows = await req.db.query<ReplyRow>(
       `SELECT r.id, r.invoice_id, r.content, r.classification, r.suggested_body,
+              r.needs_review, r.review_reason, r.confidence,
               r.resolved, r.created_at, c.name AS customer_name, c.email AS customer_email,
               i.external_id
          FROM replies r
          LEFT JOIN invoices i ON i.id = r.invoice_id
          LEFT JOIN customers c ON c.id = i.customer_id
         WHERE r.tenant_id = $1
-        ORDER BY r.resolved ASC, r.created_at DESC
+        ORDER BY r.resolved ASC, r.needs_review DESC, r.created_at DESC
         LIMIT 50`,
       [req.user.tenantId],
     );
@@ -44,6 +49,9 @@ export async function repliesRoutes(app: FastifyInstance) {
         content: r.content,
         classification: r.classification,
         suggestedBody: r.suggested_body,
+        needsReview: r.needs_review,
+        reviewReason: r.review_reason,
+        confidence: r.confidence,
         resolved: r.resolved,
         createdAt: r.created_at,
         customerName: r.customer_name,
@@ -87,7 +95,7 @@ export async function repliesRoutes(app: FastifyInstance) {
            FROM invoices WHERE id = $1`, [reply.invoice_id]);
       const i = inv.rows[0];
       const suggestion = await suggestReply({
-        classification: reply.classification as "dispute" | "promise" | "question" | "junk",
+        classification: reply.classification as ReplyClassification,
         replyText: reply.content,
         clientName: reply.customer_name,
         amountCents: i?.amount_due ?? 0,
