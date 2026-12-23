@@ -164,6 +164,8 @@ export function replyNotificationEmail(params: {
     dispute: "raised a dispute — reminders are paused",
     promise: "promised to pay",
     question: "asked a question",
+    paid_claim: "says the invoice is already paid — reminders are paused for your review",
+    needs_review: "replied — needs your review (no automatic action taken)",
     junk: "replied",
   };
   const what = label[params.classification] ?? "replied";

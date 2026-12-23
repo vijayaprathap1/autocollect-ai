@@ -492,6 +492,9 @@ export type ReplyInboxItem = {
   content: string;
   classification: string;
   suggestedBody: string | null;
+  needsReview: boolean;
+  reviewReason: string | null;
+  confidence: number | null;
   resolved: boolean;
   createdAt: string;
   customerName: string | null;

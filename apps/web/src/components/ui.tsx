@@ -60,6 +60,8 @@ const badgeTones: Record<string, string> = {
   promise: "bg-success/10 text-success border-success/25",
   question: "bg-primary/10 text-primary border-primary/20",
   junk: "bg-bg text-muted border-line",
+  paid_claim: "bg-warning/15 text-warning border-warning/30",
+  needs_review: "bg-warning/15 text-warning border-warning/30",
 };
 
 export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
