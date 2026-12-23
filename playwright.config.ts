@@ -49,6 +49,8 @@ export default defineConfig({
           QBO_CLIENT_ID: "",
           QBO_CLIENT_SECRET: "",
           ANTHROPIC_API_KEY: "",
+          OPENAI_API_KEY: "",
+          AI_PROVIDER: "",
           GOOGLE_CLIENT_ID: "",
           GOOGLE_CLIENT_SECRET: "",
         },

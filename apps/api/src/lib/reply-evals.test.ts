@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { classifyReplyWith, isAutoReply, nextWeekdayIso, type InboundHeader } from "./ai.js";
+import { classifyReplyWith, isAutoReply, nextWeekdayIso, resolveAiProvider, type InboundHeader } from "./ai.js";
 import { decideReplyAction, type ClassifiedReply, type ReplyDecision } from "./reply-policy.js";
 
 type EvalCase = {
@@ -81,7 +81,7 @@ describe("confidence gate (AI path)", () => {
 
   it("an AI failure is not silently replaced by keyword rules", async () => {
     const failing = async () => {
-      throw new Error("Anthropic error 529: overloaded");
+      throw new Error("OpenAI error 503: overloaded");
     };
     const r = await classifyReplyWith("This invoice is wrong, we never received the goods.", { now: NOW }, failing);
     expect(r).toMatchObject({ source: "fallback", confidence: 0, classification: "dispute" });
@@ -123,5 +123,21 @@ describe("nextWeekdayIso is computed in UTC", () => {
   });
   it("never returns today", () => {
     expect(nextWeekdayIso(1, new Date("2026-12-21T00:00:00Z"))).toBe("2026-12-28");
+  });
+});
+
+describe("resolveAiProvider", () => {
+  const cfg = (aiProvider: string, openaiApiKey: string, anthropicApiKey: string) => ({ aiProvider, openaiApiKey, anthropicApiKey });
+  it("no keys -> keyword mode", () => {
+    expect(resolveAiProvider(cfg("", "", ""))).toBeNull();
+  });
+  it("infers from the key that is set, OpenAI first", () => {
+    expect(resolveAiProvider(cfg("", "sk-x", ""))).toBe("openai");
+    expect(resolveAiProvider(cfg("", "", "sk-ant-x"))).toBe("anthropic");
+    expect(resolveAiProvider(cfg("", "sk-x", "sk-ant-x"))).toBe("openai");
+  });
+  it("AI_PROVIDER wins, and a chosen provider without its key means keyword mode", () => {
+    expect(resolveAiProvider(cfg("anthropic", "sk-x", "sk-ant-x"))).toBe("anthropic");
+    expect(resolveAiProvider(cfg("openai", "", "sk-ant-x"))).toBeNull();
   });
 });
