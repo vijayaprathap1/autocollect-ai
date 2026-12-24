@@ -46,7 +46,7 @@ export function Activity() {
                   <li key={r.id} className="py-3 text-sm">
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex items-center gap-2">
-                        <Badge tone={r.classification}>{r.classification}</Badge>
+                        <Badge tone={r.classification}>{r.classification.replace(/_/g, " ")}</Badge>
                         <span className="font-medium">
                           {r.customerName ?? "Client"} · {r.invoiceNumber ?? "invoice"}
                         </span>

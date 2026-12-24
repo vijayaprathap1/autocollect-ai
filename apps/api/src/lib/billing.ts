@@ -2,10 +2,10 @@ import { ApiError } from "./errors.js";
 import type { Queryable } from "./db.js";
 
 export const PLANS = {
-  starter: { name: "Starter", invoiceLimit: 50, seatLimit: 1, creditsPerMonth: 50, monthlyPriceCents: 0, whiteLabel: false },
-  growth: { name: "Growth", invoiceLimit: null, seatLimit: 3, creditsPerMonth: 500, monthlyPriceCents: 2900, whiteLabel: false },
-  pro: { name: "Pro", invoiceLimit: null, seatLimit: null, creditsPerMonth: 2000, monthlyPriceCents: 5900, whiteLabel: false },
-  agency: { name: "Agency", invoiceLimit: null, seatLimit: null, creditsPerMonth: 10000, monthlyPriceCents: 19900, whiteLabel: true },
+  starter: { name: "Starter", invoiceLimit: 25, seatLimit: 1, creditsPerMonth: 50, monthlyPriceCents: 0, whiteLabel: false },
+  growth: { name: "Growth", invoiceLimit: null, seatLimit: 3, creditsPerMonth: 1000, monthlyPriceCents: 4900, whiteLabel: false },
+  pro: { name: "Pro", invoiceLimit: null, seatLimit: null, creditsPerMonth: 5000, monthlyPriceCents: 14900, whiteLabel: false },
+  agency: { name: "Firm", invoiceLimit: null, seatLimit: null, creditsPerMonth: 20000, monthlyPriceCents: 39900, whiteLabel: true },
 } as const;
 
 export type PlanKey = keyof typeof PLANS;

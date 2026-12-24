@@ -95,14 +95,14 @@ export function Invoices() {
                 </Button>
               </>
             )}
-            <a className="rounded-full border border-line px-4 py-2 text-sm" href={exportInvoicesUrl("csv", { status: filter, source, q })}>CSV</a>
-            <a className="rounded-full border border-line px-4 py-2 text-sm" href={exportInvoicesUrl("xls", { status: filter, source, q })}>Excel</a>
+            <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink shadow-card transition hover:bg-subtle" href={exportInvoicesUrl("csv", { status: filter, source, q })}>CSV</a>
+            <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink shadow-card transition hover:bg-subtle" href={exportInvoicesUrl("xls", { status: filter, source, q })}>Excel</a>
           </span>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 rounded-lg border border-line bg-surface p-1">
+        <div className="flex h-9 items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-card">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -111,8 +111,8 @@ export function Invoices() {
                 setPage(0);
               }}
               className={
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors " +
-                (filter === f.value ? "bg-primary text-white" : "text-muted hover:text-ink")
+                "h-full rounded-md px-3 text-[13px] font-semibold transition-colors " +
+                (filter === f.value ? "bg-ink text-surface shadow-sm" : "text-muted hover:text-ink")
               }
             >
               {f.label}
@@ -124,7 +124,7 @@ export function Invoices() {
           <Button type="submit" variant="secondary" disabled={!filterName.trim()}>Save</Button>
         </form>
         {(saved.data?.filters ?? []).filter((f) => f.scope === "invoices").map((f) => (
-          <span key={f.id} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm">
+          <span key={f.id} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3 text-[13px] font-medium text-primary">
             <button type="button" onClick={() => { const query = f.query ?? {}; if (query.status) setFilter(query.status as Filter); if (query.source) setSource(query.source); setQ(query.q ?? ""); setPage(0); }}>{f.name}</button>
             <button type="button" aria-label={`Delete view ${f.name}`} className="text-muted" onClick={() => deleteFilter(f.id).then(() => saved.refetch()).catch((err) => showToast((err as Error).message, "error"))}>×</button>
           </span>
@@ -135,7 +135,7 @@ export function Invoices() {
             setSource(e.target.value);
             setPage(0);
           }}
-          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
+          className="h-9 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-ink shadow-card outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         >
           <option value="all">All sources</option>
           <option value="stripe">Stripe</option>
