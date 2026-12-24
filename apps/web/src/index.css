@@ -2,43 +2,126 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * AutoCollect design tokens: "Midnight & Indigo".
+ * A calm cool-grey canvas, a deep midnight navigation rail, an indigo-violet
+ * brand colour, and money colours that carry meaning: emerald = cash in,
+ * amber = at risk, rose = overdue. Values are RGB triples for Tailwind.
+ */
 :root {
   color-scheme: light;
-  --bg: 245 245 247;
+  --bg: 246 247 251;
   --surface: 255 255 255;
-  --ink: 29 29 31;
-  --muted: 110 110 115;
-  --line: 220 220 224;
-  --color-primary: 0 84 176;
-  --color-primary-hover: 0 64 140;
-  --danger: 215 0 21;
-  --success: 28 122 58;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.05);
+  --subtle: 241 243 249;
+  --ink: 15 23 42;
+  --muted: 100 112 135;
+  --line: 228 231 240;
+  --color-primary: 79 70 229;
+  --color-primary-hover: 67 56 202;
+  --accent: 16 185 129;
+  --success: 5 150 105;
+  --warning: 217 119 6;
+  --danger: 225 29 72;
+  --info: 14 165 233;
+  --rail: 11 16 32;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-lift: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 32px -8px rgb(15 23 42 / 0.12);
 }
 
 .dark {
   color-scheme: dark;
-  --bg: 0 0 0;
-  --surface: 28 28 30;
-  --ink: 245 245 247;
-  --muted: 174 174 178;
-  --line: 58 58 60;
-  --color-primary: 10 132 255;
-  --color-primary-hover: 90 170 255;
-  --danger: 255 69 58;
-  --success: 48 209 88;
-  --shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.35);
+  --bg: 7 10 20;
+  --surface: 14 19 34;
+  --subtle: 20 26 44;
+  --ink: 236 239 247;
+  --muted: 140 150 174;
+  --line: 32 40 62;
+  --color-primary: 129 120 255;
+  --color-primary-hover: 150 142 255;
+  --accent: 52 211 153;
+  --success: 52 211 153;
+  --warning: 251 191 36;
+  --danger: 251 113 133;
+  --info: 56 189 248;
+  --rail: 5 8 17;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 40px -10px rgb(0 0 0 / 0.6);
 }
 
-body {
-  @apply bg-bg text-ink antialiased;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  font-feature-settings: "ss01", "cv11";
+@layer base {
+  body {
+    @apply bg-bg font-sans text-[14px] text-ink antialiased;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    background: rgb(var(--color-primary) / 0.18);
+  }
+
+  /*
+   * Data tables across the app share one look: quiet uppercase headers on a
+   * tinted band, hairline row dividers, a hover tint and tabular figures so
+   * amounts line up. Pages keep their own padding classes.
+   */
+  main table {
+    @apply w-full border-collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  main thead tr {
+    @apply border-b border-line;
+  }
+  main thead th {
+    @apply bg-subtle/70 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted;
+  }
+  main thead th:first-child { border-top-left-radius: 10px; }
+  main thead th:last-child { border-top-right-radius: 10px; }
+  main tbody tr {
+    @apply border-b border-line/70 transition-colors last:border-0;
+  }
+  main tbody tr:hover {
+    @apply bg-primary/[0.025];
+  }
+
+  select {
+    @apply cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .tnum { font-variant-numeric: tabular-nums; }
+  .text-balance { text-wrap: balance; }
+  .bg-grid {
+    background-image:
+      linear-gradient(rgb(var(--line) / 0.6) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.6) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .bg-aurora {
+    background:
+      radial-gradient(60% 80% at 0% 0%, rgb(var(--color-primary) / 0.16), transparent 60%),
+      radial-gradient(50% 70% at 100% 0%, rgb(var(--accent) / 0.12), transparent 60%);
+  }
+  .skeleton {
+    background: linear-gradient(90deg, rgb(var(--subtle)) 0%, rgb(var(--line) / 0.7) 50%, rgb(var(--subtle)) 100%);
+    background-size: 800px 100%;
+    @apply animate-shimmer rounded-md;
+  }
+}
+
+/* Thin, unobtrusive scrollbars that match the theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--line)) transparent;
 }
 
 :focus-visible {
   outline: 2px solid rgb(var(--color-primary));
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

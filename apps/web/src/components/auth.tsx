@@ -4,23 +4,95 @@ import { Link } from "react-router-dom";
 import { Input, cn } from "@/components/ui";
 import { apiUrl, getProviders } from "@/lib/api";
 
-/** Centered card layout shared by every signed-out page. */
+/** Split-screen layout shared by every signed-out page: form on the left, product story on the right. */
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <Link to="/" className="inline-flex items-center gap-2 text-xl font-bold text-ink">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-bold text-white">A</span>
-            AutoCollect AI
-          </Link>
-          <h1 className="mt-4 text-lg font-semibold text-ink">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className="grid min-h-screen bg-bg lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="relative flex flex-col px-6 py-8 sm:px-10">
+        <Link to="/" className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink">
+          <BrandMark />
+          AutoCollect AI
+        </Link>
+        <div className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[380px] animate-rise">
+            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+            {subtitle && <p className="mt-1.5 text-sm text-muted">{subtitle}</p>}
+            <div className="mt-7">{children}</div>
+            {footer && <div className="mt-6 text-sm text-muted">{footer}</div>}
+          </div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">{children}</div>
-        {footer && <div className="mt-4 text-center text-sm text-muted">{footer}</div>}
+        <p className="text-xs text-muted">© {new Date().getFullYear()} AutoCollect AI</p>
       </div>
+      <AuthShowcase />
     </div>
+  );
+}
+
+function BrandMark() {
+  return (
+    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary shadow-glow">
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 17l5-5 3.5 3.5L20 8" />
+        <path d="M15 8h5v5" />
+      </svg>
+    </span>
+  );
+}
+
+/** Right-hand brand panel. Everything shown mirrors real product behaviour. */
+function AuthShowcase() {
+  return (
+    <aside className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-indigo-500/40 blur-[110px]" />
+      <div className="pointer-events-none absolute -bottom-32 -left-20 h-[380px] w-[380px] rounded-full bg-emerald-400/20 blur-[110px]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{ backgroundImage: "linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)", backgroundSize: "40px 40px", maskImage: "radial-gradient(70% 60% at 50% 40%, black, transparent)" }}
+      />
+      <div className="relative">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white/70">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Accounts receivable automation
+        </span>
+        <h2 className="mt-6 max-w-md text-[34px] font-semibold leading-[1.1] tracking-[-0.02em]">
+          Get paid faster,{" "}
+          <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">without the chasing.</span>
+        </h2>
+        <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/60">
+          Well-timed reminders with a pay link, AI that reads every reply, and one place to work disputes, promises and cash.
+        </p>
+      </div>
+
+      {/* Product vignette */}
+      <div className="relative mx-auto w-full max-w-md space-y-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-[11px] font-bold">HP</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold">Harbor &amp; Pine</div>
+              <div className="text-xs text-white/50">Re: Invoice INV-1042</div>
+            </div>
+            <span className="text-[11px] text-white/40">just now</span>
+          </div>
+          <p className="mt-3 rounded-xl rounded-tl-sm bg-white/[0.07] px-3 py-2 text-[13px] text-white/80">“Thanks for the nudge, we will pay this on Friday.”</p>
+        </div>
+        <div className="ml-8 rounded-2xl border border-indigo-300/20 bg-indigo-500/15 p-4 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-[12.5px]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-indigo-400 to-fuchsia-500">
+              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z" /></svg>
+            </span>
+            <span className="font-semibold">Promise to pay</span>
+            <span className="ml-auto rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Reminders snoozed</span>
+          </div>
+          <p className="mt-2 text-xs text-white/55">Next reminder only if it is still unpaid the day after the promised date.</p>
+        </div>
+      </div>
+
+      <ul className="relative grid grid-cols-3 gap-4 border-t border-white/10 pt-6 text-xs text-white/55">
+        <li><div className="text-[13px] font-semibold text-white">Stripe &amp; QuickBooks</div>Invoices sync in</li>
+        <li><div className="text-[13px] font-semibold text-white">You approve</div>Nothing sends unseen</li>
+        <li><div className="text-[13px] font-semibold text-white">Row-level security</div>Isolated workspaces</li>
+      </ul>
+    </aside>
   );
 }
 
@@ -220,7 +292,7 @@ function GoogleLink({ label }: { label: string }) {
     <>
       <a
         href={apiUrl("/auth/google")}
-        className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-card transition-colors hover:bg-subtle"
       >
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />

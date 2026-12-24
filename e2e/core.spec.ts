@@ -14,7 +14,7 @@ async function signIn(page: Page, label: string): Promise<string> {
 test("new workspace lands on the dashboard with onboarding", async ({ page }) => {
   await signIn(page, "dash");
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Welcome|Good (morning|afternoon|evening)/ })).toBeVisible();
   await expect(page.getByText("Finish setup to start collecting automatically")).toBeVisible();
 });
 

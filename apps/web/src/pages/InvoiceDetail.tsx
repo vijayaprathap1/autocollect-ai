@@ -247,7 +247,7 @@ export function InvoiceDetail() {
                   {m.kind === "reply" ? (
                     <div className="rounded-lg border border-line bg-bg p-3">
                       <span className="flex items-center gap-2">
-                        <Badge tone={m.classification ?? "junk"}>{m.classification}</Badge>
+                        <Badge tone={m.classification ?? "junk"}>{m.classification?.replace(/_/g, " ")}</Badge>
                         <span className="text-xs text-muted">
                           customer replied {timeAgo(m.sentAt)}
                           {m.promiseDate ? ` · pays by ${formatDate(m.promiseDate)}` : ""}

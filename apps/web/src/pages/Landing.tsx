@@ -345,7 +345,7 @@ export function Landing() {
                 style={{ animationDelay: "80ms" }}
                 className="mt-5 animate-rise text-[2.6rem] font-semibold leading-[1.06] tracking-tight text-white motion-reduce:animate-none sm:text-[3.4rem]"
               >
-                Stop chasing invoices. <span className="block text-sky-300">Run collections on autopilot.</span>
+                Stop chasing invoices. <span className="block bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">Run collections on autopilot.</span>
               </h1>
               <p style={{ animationDelay: "160ms" }} className="mt-6 max-w-xl animate-rise text-lg leading-relaxed text-slate-300 motion-reduce:animate-none">
                 AutoCollect sends well-timed payment reminders with a one-click payment link, reads every reply with AI, and gives your finance team one
