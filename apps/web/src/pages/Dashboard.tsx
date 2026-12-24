@@ -6,6 +6,7 @@ import { getDashboard, getReplies, seedDemo, type DashboardRangeKey, type Dashbo
 import { formatDate, formatMoney, timeAgo } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { StripeWelcome } from "@/components/StripeWelcome";
+import { PaidFasterCard } from "@/components/PaidFasterCard";
 
 // ─── Charts (dependency-free SVG) ────────────────────────────────────────────
 
@@ -575,6 +576,8 @@ export function Dashboard() {
             )}
           </StatCard>
         </div>
+
+        <PaidFasterCard />
 
         {/* Charts row */}
         <div className="mt-4 grid gap-4 xl:grid-cols-3">

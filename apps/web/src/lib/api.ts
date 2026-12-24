@@ -653,3 +653,21 @@ export const getNotifications = () => api.get<{ notifications: { id: string; tit
 export function errorMessage(err: unknown, fallback = "Something went wrong"): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
+
+// ─── "Paid faster" tracker ───────────────────────────────────────────────────
+
+export type DsoProgressDto =
+  | { status: "no_baseline" }
+  | { status: "collecting"; baselineDays: number; sample: number; needed: number }
+  | { status: "ready"; baselineDays: number; currentDays: number; daysFaster: number; sample: number; guaranteeMet: boolean };
+
+export type DsoDto = {
+  baselineDays: number | null;
+  baselineSetAt: string | null;
+  baselineEditable: boolean;
+  progress: DsoProgressDto;
+  rules: { minSample: number; windowDays: number; guaranteeDays: number; editWindowDays: number };
+};
+
+export const getDso = () => api.get<DsoDto>("/dso");
+export const setDsoBaseline = (days: number) => api.put<DsoDto>("/dso/baseline", { days });
