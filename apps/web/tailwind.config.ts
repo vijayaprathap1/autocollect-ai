@@ -8,6 +8,7 @@ import type { Config } from "tailwindcss";
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   darkMode: "class",
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -47,6 +48,11 @@ export default {
         pop: { from: { opacity: "0", transform: "scale(0.97) translateY(-4px)" }, to: { opacity: "1", transform: "scale(1) translateY(0)" } },
         shimmer: { "0%": { backgroundPosition: "-400px 0" }, "100%": { backgroundPosition: "400px 0" } },
         draw: { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } },
+        float: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-8px)" } },
+        progress: { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
+        shine: { "0%, 70%": { transform: "translateX(-120%) skewX(-20deg)" }, "100%": { transform: "translateX(220%) skewX(-20deg)" } },
+        marker: { from: { backgroundSize: "0% 100%" }, to: { backgroundSize: "100% 100%" } },
+        "slide-up": { from: { transform: "translateY(110%)" }, to: { transform: "translateY(0)" } },
       },
       animation: {
         rise: "rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both",
@@ -54,6 +60,12 @@ export default {
         pop: "pop 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both",
         shimmer: "shimmer 1.4s linear infinite",
         draw: "draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) both",
+        float: "float 7s ease-in-out infinite",
+        progress: "progress linear forwards",
+        shine: "shine 4.5s ease-in-out infinite",
+        marker: "marker 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s both",
+        "spin-slow": "spin 7s linear infinite",
+        "slide-up": "slide-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both",
       },
       fontFamily: {
         sans: ["Inter Variable", "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"],
