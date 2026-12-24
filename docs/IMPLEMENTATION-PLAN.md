@@ -5,7 +5,7 @@ Business tasks that need the founder (accounts, DNS, legal, sales) are in the la
 
 Status key: ✅ done · 🔨 in progress · ⏳ next
 
-## Sprint 1 — Pricing v2 🔨 (branch `feat/pricing-v2`)
+## Sprint 1 — Pricing v2 ✅ (PR #13)
 
 Goal: price for a $10k → $50k MRR business, aimed at bookkeeping firms.
 
@@ -25,16 +25,17 @@ Goal: price for a $10k → $50k MRR business, aimed at bookkeeping firms.
 - **Founder action:** create the three new Stripe prices and swap `BILLING_*_PRICE_ID` in Vercel.
 - Later: per-client-workspace add-on ($15 over 10) and annual billing (2 months free) via Stripe prices.
 
-## Sprint 2 — Proof: DSO baseline + "paid faster" guarantee ⏳
+## Sprint 2 — Proof: DSO baseline + "paid faster" guarantee 🔨 (branch `feat/dso-guarantee`)
 
 Goal: every workspace can show "you get paid X days faster than before AutoCollect".
 
-- Migration: `tenant_dso_baselines` (tenant_id, baseline_dso_days, measured_at, invoices_sampled) with RLS + grants.
-- Compute baseline from imported paid invoices (issue → paid date) at first import / first sync; recompute rolling 60-day DSO nightly in housekeeping.
-- Dashboard card: "Baseline 47 days → now 31 days · 16 days faster".
-- Admin view: per-tenant baseline vs current (to honour the guarantee).
-- Landing page + pricing: add the guarantee only once this ships (truthfulness rule), with terms in the FAQ and Terms page.
-- Unit tests for the DSO maths (pure function in `lib/`).
+- [x] Migration 034: `invoices.paid_at` + `paid_while_tracked`, kept by a trigger (open/paused → paid counts; imported-as-paid does not; reopening clears it). Tenants get `baseline_dso_days` / `baseline_dso_set_at`.
+- [x] `lib/dso.ts` (pure, unit-tested): 14-day baseline edit window, 5-invoice minimum, 60-day window, 14-day guarantee.
+- [x] `GET /dso`, `PUT /dso/baseline` (admin; locked after 14 days); super-admin `GET /admin/tenants/:id/dso` and audited `PUT /admin/tenants/:id/dso-baseline`.
+- [x] Dashboard "Paid-faster tracker" card; dashboard DSO now uses the real paid date.
+- [x] Landing: guarantee banner under pricing + FAQ entry with the measurement rules.
+- [ ] Founder: add the guarantee terms to the Terms page; decide who handles claims.
+- Later: use the provider's own payment date from Stripe/QuickBooks instead of the sync time; measure the baseline automatically from imported payment history.
 
 ## Sprint 3 — Activation and measurement ⏳
 

@@ -9,6 +9,7 @@ import { accountSetupEmail } from "../../lib/email-templates.js";
 import { sendEmail } from "../../lib/postmark.js";
 import { isPlanKey, setTenantPlan, PLAN_KEYS } from "../../lib/billing.js";
 import { likeContains } from "../../lib/like.js";
+import { loadDsoProgress } from "../dso/dso.controller.js";
 
 const SETUP_LINK_TTL_MINUTES = 72 * 60;
 
@@ -197,6 +198,26 @@ export async function adminRoutes(app: FastifyInstance) {
     await setTenantPlan(servicePool, id, plan);
     await platformAudit(req.user.email, "plan_set_by_admin", { plan }, id);
     return { ok: true, plan };
+  });
+
+  // "Paid faster" guarantee: baseline vs current days-to-pay for one workspace.
+  app.get("/admin/tenants/:id/dso", guard, async (req) => {
+    const id = assertUuid((req.params as { id: string }).id, "Tenant");
+    return loadDsoProgress(servicePool, id);
+  });
+
+  // Support override for a locked baseline (e.g. measured during concierge onboarding).
+  app.put("/admin/tenants/:id/dso-baseline", guard, async (req) => {
+    const id = assertUuid((req.params as { id: string }).id, "Tenant");
+    const { days } = z.object({ days: z.number().int().min(1).max(365).nullable() }).parse(req.body ?? {});
+    const res = await servicePool.query(
+      `UPDATE tenants SET baseline_dso_days = $2, baseline_dso_set_at = CASE WHEN $2::int IS NULL THEN NULL ELSE now() END, updated_at = now()
+        WHERE id = $1 RETURNING id`,
+      [id, days],
+    );
+    if (!res.rowCount) throw notFound("Tenant not found");
+    await platformAudit(req.user.email, "dso_baseline_set_by_admin", { days }, id);
+    return loadDsoProgress(servicePool, id);
   });
 
   // Credit adjustment for support (positive grant or negative correction).

@@ -64,7 +64,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
          COALESCE((SELECT SUM(amount) FROM cash_applications WHERE tenant_id = $1 AND created_at >= now() - interval '30 days'), 0)::bigint AS recovered30d,
          COUNT(*) FILTER (WHERE status = 'open')::int AS open_count,
          COUNT(*) FILTER (WHERE status = 'paid' AND updated_at >= now() - interval '30 days')::int AS paid_count_30d,
-         AVG(updated_at::date - issue_date) FILTER (WHERE status = 'paid' AND issue_date IS NOT NULL AND updated_at::date >= issue_date AND updated_at >= now() - ($2::int * interval '1 day'))::int AS avg_dso_days
+         AVG(COALESCE(paid_at, updated_at)::date - issue_date) FILTER (WHERE status = 'paid' AND issue_date IS NOT NULL AND COALESCE(paid_at, updated_at)::date >= issue_date AND COALESCE(paid_at, updated_at) >= now() - ($2::int * interval '1 day'))::int AS avg_dso_days
        FROM invoices
        WHERE tenant_id = $1`,
       [tenantId, rangeDays[range]],
@@ -111,10 +111,10 @@ export async function dashboardRoutes(app: FastifyInstance) {
         [tenantId, days],
       );
     const dsoTrend = await req.db.query<{ date: string; days: number | null }>(
-        `SELECT date_trunc('week', updated_at)::date::text AS date,
-                AVG(updated_at::date - issue_date) FILTER (WHERE issue_date IS NOT NULL AND updated_at::date >= issue_date)::int AS days
+        `SELECT date_trunc('week', COALESCE(paid_at, updated_at))::date::text AS date,
+                AVG(COALESCE(paid_at, updated_at)::date - issue_date) FILTER (WHERE issue_date IS NOT NULL AND COALESCE(paid_at, updated_at)::date >= issue_date)::int AS days
            FROM invoices
-          WHERE tenant_id = $1 AND status = 'paid' AND updated_at::date >= CURRENT_DATE - $2::int
+          WHERE tenant_id = $1 AND status = 'paid' AND COALESCE(paid_at, updated_at)::date >= CURRENT_DATE - $2::int
           GROUP BY 1 ORDER BY 1`,
         [tenantId, days],
       );

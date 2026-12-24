@@ -211,6 +211,39 @@ d("API integration", () => {
     expect((await call(member, "POST", `/invitations/${id}/accept`, { token }, ORIGIN)).status).toBe(410); // single use
   });
 
+  it("tracks days-to-pay against the workspace baseline", async () => {
+    const jar = await signupAndVerify(`dso-${run}@example.com`, "Dso Co");
+    const tenantId = (await call(jar, "GET", "/me")).body.tenant.id as string;
+
+    expect((await call(jar, "GET", "/dso")).body.progress.status).toBe("no_baseline");
+    expect((await call(jar, "PUT", "/dso/baseline", { days: 0 }, ORIGIN)).status).toBe(400);
+    const set = await call(jar, "PUT", "/dso/baseline", { days: 45 }, ORIGIN);
+    expect(set.status).toBe(200);
+    expect(set.body.baselineDays).toBe(45);
+
+    // Five invoices AutoCollect saw open, paid 20 days after issue; one imported as already paid (ignored).
+    for (let n = 0; n < 5; n++) {
+      await db.servicePool.query(
+        `INSERT INTO invoices (tenant_id, source, external_id, amount_due, issue_date, status) VALUES ($1, 'csv', $2, 1000, CURRENT_DATE - 20, 'open')`,
+        [tenantId, `dso-${n}`],
+      );
+    }
+    await db.servicePool.query(`UPDATE invoices SET status = 'paid' WHERE tenant_id = $1 AND external_id LIKE 'dso-%'`, [tenantId]);
+    await db.servicePool.query(
+      `INSERT INTO invoices (tenant_id, source, external_id, amount_due, issue_date, status) VALUES ($1, 'csv', 'hist-1', 1000, CURRENT_DATE - 200, 'paid')`,
+      [tenantId],
+    );
+
+    const dso = await call(jar, "GET", "/dso");
+    expect(dso.body.progress).toMatchObject({ status: "ready", baselineDays: 45, currentDays: 20, daysFaster: 25, sample: 5, guaranteeMet: true });
+
+    // Locked once the 14-day window has passed.
+    await db.servicePool.query(`UPDATE tenants SET baseline_dso_set_at = now() - interval '15 days' WHERE id = $1`, [tenantId]);
+    const locked = await call(jar, "PUT", "/dso/baseline", { days: 90 }, ORIGIN);
+    expect(locked.status).toBe(403);
+    expect(locked.body.error.code).toBe("BASELINE_LOCKED");
+  });
+
   it("grants plan credits exactly once per billing period", async () => {
     const jar = await signupAndVerify(`credits-${run}@example.com`, "Credit Co");
     const tenantId = (await call(jar, "GET", "/me")).body.tenant.id as string;

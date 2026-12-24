@@ -124,6 +124,10 @@ const COMPARISON: [string, string, string, string][] = [
 
 const FAQS = [
   {
+    q: "How does the paid-faster guarantee work?",
+    a: "On a paid plan, enter your usual days-to-pay (invoice date to payment) in the dashboard within 14 days of starting; it then locks. We compare it with invoices AutoCollect chased that were paid in the following 60 days, once at least 5 have been paid. If they weren’t paid at least 14 days faster, email us and your next 3 months on your plan are free.",
+  },
+  {
     q: "Will this annoy my customers?",
     a: "It is built not to. Reminders go out at the hour you choose, in your timezone, and can skip weekends. Two reminders are never sent less than about a day apart, and an invoice that arrives already long overdue gets one relevant reminder instead of the whole backlog.",
   },
@@ -1674,6 +1678,21 @@ export function Landing() {
                 </Reveal>
               ))}
             </div>
+            <Reveal className="mx-auto mt-12 flex max-w-3xl flex-col items-start gap-4 rounded-3xl border border-emerald-200 bg-emerald-50/70 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-7">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-[0_10px_30px_-10px_rgba(16,185,129,0.8)]">
+                <Icon d={ICONS.shield} className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="text-lg font-semibold text-navy">Paid 2 weeks faster in 60 days, or 3 months free.</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                  Set your usual days-to-pay when you start. If invoices AutoCollect chases aren’t paid at least 14 days faster within 60 days, your next 3 months on a paid plan
+                  are free.{" "}
+                  <a href="#faq" className="font-medium text-primary underline-offset-2 hover:underline">
+                    How it’s measured
+                  </a>
+                </p>
+              </div>
+            </Reveal>
             <p className="mt-8 text-center text-sm text-slate-500">Every account starts on Starter. Paid plans are billed monthly through Stripe.</p>
           </div>
         </section>
