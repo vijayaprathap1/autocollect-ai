@@ -23,6 +23,7 @@ import { inboundRoutes } from "./modules/inbound/inbound.controller.js";
 import { invoicesRoutes } from "./modules/invoices/invoices.controller.js";
 import { workflowRoutes } from "./modules/workflows/workflows.controller.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.controller.js";
+import { dsoRoutes } from "./modules/dso/dso.controller.js";
 import { activityRoutes } from "./modules/activity/activity.controller.js";
 import { billingRoutes } from "./modules/billing/billing.controller.js";
 import { devRoutes } from "./modules/dev/dev.controller.js";
@@ -281,6 +282,7 @@ export function buildApp() {
       void api.register(invoicesRoutes);
       void api.register(workflowRoutes);
       void api.register(dashboardRoutes);
+      void api.register(dsoRoutes);
       void api.register(activityRoutes);
       void api.register(billingRoutes);
       void api.register(devRoutes);

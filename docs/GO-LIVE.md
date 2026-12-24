@@ -203,9 +203,12 @@ account must be **activated** (business details + bank account) first.
 
 ### 6C. Billing (your customers paying you)
 - [ ] 6.6 **Product catalog → Add product** three times, each with a **recurring monthly** price:
-  - "Growth" → copy its price ID (`price_…`) → `BILLING_GROWTH_PRICE_ID`
-  - "Pro" → `BILLING_PRO_PRICE_ID`
-  - "Agency" → `BILLING_AGENCY_PRICE_ID`
+  - "Growth", $49/month → copy its price ID (`price_…`) → `BILLING_GROWTH_PRICE_ID`
+  - "Pro", $149/month → `BILLING_PRO_PRICE_ID`
+  - "Firm", $399/month → `BILLING_AGENCY_PRICE_ID` (the plan's internal key is still `agency`)
+  - Changing prices later: create a **new** price in Stripe and swap the env var. Existing
+    subscribers stay on their old price; their plan is still recognised from the
+    subscription's `metadata.plan`, so nobody loses access.
 - [ ] 6.7 **Developers → Webhooks → Add endpoint** — endpoint **#2, Your account**:
   - URL: the **same** `https://app.yourdomain.com/api/integrations/stripe/webhook`
   - **Listen to: Events on Your account**
