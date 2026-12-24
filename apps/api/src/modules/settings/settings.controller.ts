@@ -65,7 +65,7 @@ export async function settingsRoutes(app: FastifyInstance) {
 
   /**
    * White-label branding. Hiding the platform branding is gated to the
-   * Agency plan; other fields are available to everyone.
+   * Firm plan; other fields are available to everyone.
    */
   app.put("/settings/branding", { preHandler: requireRole("admin") }, async (req) => {
     const body = z
@@ -80,7 +80,7 @@ export async function settingsRoutes(app: FastifyInstance) {
 
     const { plan } = await tenantPlan(req.db, req.user.tenantId);
     if (body.hideBranding && plan !== "agency") {
-      throw forbidden("Hiding platform branding requires the Agency plan", "PLAN_GATE");
+      throw forbidden("Hiding platform branding requires the Firm plan", "PLAN_GATE");
     }
 
     const current = await req.db.query<{ branding: TenantBranding | null }>(`SELECT branding FROM tenants WHERE id = $1`, [

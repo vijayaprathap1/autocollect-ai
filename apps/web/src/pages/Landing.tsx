@@ -17,28 +17,28 @@ import { Logo, SiteFooter, btnGhost, btnInverse, btnOnDark, btnPrimary } from "@
 
 // Keep in sync with PLANS in apps/api/src/lib/billing.ts.
 const PLANS = [
-  { name: "Starter", price: 0, blurb: "Try it on real invoices.", features: ["50 open invoices", "50 reminders a month", "1 seat"], cta: "Start free" },
+  { name: "Starter", price: 0, blurb: "Try it on real invoices.", features: ["25 open invoices", "50 reminders a month", "1 seat"], cta: "Start free" },
   {
     name: "Growth",
-    price: 29,
+    price: 49,
     blurb: "For a growing client list.",
-    features: ["Unlimited invoices", "500 reminders a month", "3 seats"],
+    features: ["Unlimited invoices", "1,000 reminders a month", "3 seats"],
     cta: "Start with Growth",
     featured: true,
   },
   {
     name: "Pro",
-    price: 59,
+    price: 149,
     blurb: "For a finance team that invoices daily.",
-    features: ["Unlimited invoices", "2,000 reminders a month", "Unlimited seats"],
+    features: ["Unlimited invoices", "5,000 reminders a month", "Unlimited seats"],
     cta: "Start with Pro",
   },
   {
-    name: "Agency",
-    price: 199,
-    blurb: "Collect on behalf of clients.",
-    features: ["Unlimited invoices", "10,000 reminders a month", "Unlimited seats", "White-label branding"],
-    cta: "Start with Agency",
+    name: "Firm",
+    price: 399,
+    blurb: "For bookkeepers and agencies collecting for clients.",
+    features: ["Unlimited invoices", "20,000 reminders a month", "Unlimited seats", "White-label branding"],
+    cta: "Start with Firm",
   },
 ];
 
@@ -1197,7 +1197,7 @@ export function Landing() {
                 {primaryCta.label}
               </Link>
             </div>
-            <p className="mt-6 text-center text-xs text-slate-500">Free up to 50 open invoices · No card needed</p>
+            <p className="mt-6 text-center text-xs text-slate-500">Free up to 25 open invoices · No card needed</p>
           </div>
         </div>
       )}
@@ -1249,7 +1249,7 @@ export function Landing() {
                 style={{ animationDelay: "320ms" }}
                 className="mt-7 flex animate-rise flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-slate-400 motion-reduce:animate-none sm:gap-x-6 sm:text-sm"
               >
-                {["Free up to 50 open invoices", "No card, no demo call", "Live in minutes"].map((t) => (
+                {["Free up to 25 open invoices", "No card, no demo call", "Live in minutes"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-2">
                     <Icon d={ICONS.check} className="h-4 w-4 text-emerald-400" /> {t}
                   </li>
@@ -1285,7 +1285,7 @@ export function Landing() {
               { node: <CountUp to={4} suffix=" steps" duration={800} />, l: "in the default reminder sequence, every one editable" },
               { node: <CountUp to={80} suffix="%" />, l: "AI confidence required before it acts on its own" },
               { node: <CountUp to={5} suffix=" roles" duration={900} />, l: "from owner to viewer, deciding who can send and approve" },
-              { node: <CountUp to={0} prefix="$" />, l: "to start, with up to 50 open invoices on the free plan" },
+              { node: <CountUp to={0} prefix="$" />, l: "to start, with up to 25 open invoices on the free plan" },
             ].map((f, i) => (
               <Reveal
                 key={f.l}
@@ -1725,7 +1725,7 @@ export function Landing() {
                 </Link>
               )}
             </div>
-            <p className="relative mt-6 text-xs text-slate-500">Free up to 50 open invoices · No card · No demo call</p>
+            <p className="relative mt-6 text-xs text-slate-500">Free up to 25 open invoices · No card · No demo call</p>
           </Reveal>
         </section>
       </main>
@@ -1738,7 +1738,7 @@ export function Landing() {
           <div className="mx-auto flex max-w-lg items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{signedIn ? "Back to your workspace" : "Stop chasing invoices"}</p>
-              <p className="truncate text-xs text-slate-400">{signedIn ? "Your dashboard is one tap away" : "Free up to 50 open invoices"}</p>
+              <p className="truncate text-xs text-slate-400">{signedIn ? "Your dashboard is one tap away" : "Free up to 25 open invoices"}</p>
             </div>
             <ShineLink to={primaryCta.to} className={cn(btnPrimary, "shrink-0 px-5 py-2.5")}>
               {primaryCta.label}

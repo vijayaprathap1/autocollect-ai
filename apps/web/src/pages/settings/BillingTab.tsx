@@ -6,10 +6,10 @@ import { billingCheckout, billingPortal, getBilling } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 
 const HIGHLIGHTS: Record<string, string[]> = {
-  starter: ["50 open invoices", "1 seat", "50 reminders / month"],
-  growth: ["Unlimited invoices", "3 seats", "500 reminders / month"],
-  pro: ["Unlimited invoices", "Unlimited seats", "2,000 reminders / month"],
-  agency: ["Unlimited invoices & seats", "10,000 reminders / month", "White-label: hide AutoCollect branding"],
+  starter: ["25 open invoices", "1 seat", "50 reminders / month"],
+  growth: ["Unlimited invoices", "3 seats", "1,000 reminders / month"],
+  pro: ["Unlimited invoices", "Unlimited seats", "5,000 reminders / month"],
+  agency: ["Unlimited invoices & seats", "20,000 reminders / month", "White-label: hide AutoCollect branding"],
 };
 
 export function BillingTab() {

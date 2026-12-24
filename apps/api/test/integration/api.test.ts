@@ -219,7 +219,7 @@ d("API integration", () => {
     await applyMockUpgrade(tenantId, "growth");
     const billing = await call(jar, "GET", "/billing");
     expect(billing.body.plan).toBe("growth");
-    expect(billing.body.credits.balance).toBe(500);
+    expect(billing.body.credits.balance).toBe(1000);
     const grants = await db.servicePool.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM credit_transactions WHERE tenant_id = $1 AND reason = 'plan_grant'",
       [tenantId],

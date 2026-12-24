@@ -62,7 +62,7 @@ export function BrandingTab() {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={hideBranding} disabled={plan !== "agency"} onChange={(e) => setHideBranding(e.target.checked)} />
           <span>
-            Remove “Sent with AutoCollect AI” from customer emails {plan !== "agency" && <span className="text-muted">(Agency plan)</span>}
+            Remove “Sent with AutoCollect AI” from customer emails {plan !== "agency" && <span className="text-muted">(Firm plan)</span>}
           </span>
         </label>
         <div>
