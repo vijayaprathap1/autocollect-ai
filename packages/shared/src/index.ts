@@ -2,7 +2,7 @@ export type TenantTone = "friendly" | "professional" | "firm";
 
 export type UserRole = "owner" | "admin" | "manager" | "collector" | "viewer" | "member";
 
-export type IntegrationSource = "stripe" | "qbo" | "csv";
+export type IntegrationSource = "stripe" | "qbo" | "csv" | "xero";
 export type IntegrationStatus = "active" | "error" | "disconnected";
 
 export type InvoiceStatus = "open" | "paid" | "void" | "uncollectible" | "paused";

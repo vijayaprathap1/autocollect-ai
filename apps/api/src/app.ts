@@ -18,6 +18,7 @@ import { meRoutes } from "./modules/auth/me.js";
 import { authRoutes } from "./modules/auth/auth.controller.js";
 import { stripeRoutes } from "./modules/integrations/stripe.controller.js";
 import { csvRoutes } from "./modules/integrations/csv.controller.js";
+import { xeroRoutes } from "./modules/integrations/xero.controller.js";
 import { qboRoutes } from "./modules/integrations/qbo.controller.js";
 import { inboundRoutes } from "./modules/inbound/inbound.controller.js";
 import { invoicesRoutes } from "./modules/invoices/invoices.controller.js";
@@ -281,6 +282,7 @@ export function buildApp() {
       void api.register(stripeRoutes);
       void api.register(csvRoutes);
       void api.register(qboRoutes);
+      void api.register(xeroRoutes);
       void api.register(inboundRoutes);
       void api.register(invoicesRoutes);
       void api.register(workflowRoutes);

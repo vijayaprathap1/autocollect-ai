@@ -33,7 +33,7 @@ export async function repliesRoutes(app: FastifyInstance) {
       `SELECT r.id, r.invoice_id, r.content, r.classification, r.suggested_body,
               r.needs_review, r.review_reason, r.confidence,
               r.resolved, r.created_at, c.name AS customer_name, c.email AS customer_email,
-              i.external_id
+              COALESCE(i.display_number, i.external_id) AS external_id
          FROM replies r
          LEFT JOIN invoices i ON i.id = r.invoice_id
          LEFT JOIN customers c ON c.id = i.customer_id
@@ -75,7 +75,7 @@ export async function repliesRoutes(app: FastifyInstance) {
 
     const row = await req.db.query<ReplyRow>(
       `SELECT r.id, r.invoice_id, r.content, r.classification, r.suggested_body,
-              r.resolved, c.email AS customer_email, c.name AS customer_name, i.external_id
+              r.resolved, c.email AS customer_email, c.name AS customer_name, COALESCE(i.display_number, i.external_id) AS external_id
          FROM replies r
          LEFT JOIN invoices i ON i.id = r.invoice_id
          LEFT JOIN customers c ON c.id = i.customer_id

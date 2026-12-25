@@ -20,7 +20,7 @@ function sign(payload: string): string {
 }
 
 /** Encode the tenant id into an opaque, signed OAuth `state` token. */
-export async function encodeState(tenantId: string, provider: "stripe" | "qbo" | "google", sessionToken: string): Promise<string> {
+export async function encodeState(tenantId: string, provider: "stripe" | "qbo" | "google" | "xero", sessionToken: string): Promise<string> {
   const token = generateToken();
   const payload = Buffer.from(
     JSON.stringify({ token, exp: Date.now() + STATE_TTL_MS }),
@@ -35,7 +35,7 @@ export async function encodeState(tenantId: string, provider: "stripe" | "qbo" |
 }
 
 /** Verify the signature/expiry of an OAuth `state` token and return the tenant id. */
-export async function decodeState(state: string, provider: "stripe" | "qbo" | "google", sessionToken: string): Promise<string> {
+export async function decodeState(state: string, provider: "stripe" | "qbo" | "google" | "xero", sessionToken: string): Promise<string> {
   const dot = state.lastIndexOf(".");
   if (dot <= 0) throw badRequest("Invalid OAuth state");
   const payload = state.slice(0, dot);

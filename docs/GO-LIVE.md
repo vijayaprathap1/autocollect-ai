@@ -27,7 +27,7 @@ account approval.
 | 7 | Vercel environment variables + deploy | Yes | ☐ |
 | 8 | Scheduler (reminders every 5 min) | Yes | ☐ |
 | 9 | Monitoring + alerts | Yes | ☐ |
-| 10 | Optional: Google sign-in, QuickBooks, SMS, AI replies | Optional | ☐ |
+| 10 | Optional: Google sign-in, QuickBooks, Xero, SMS, AI replies | Optional | ☐ |
 | 11 | Legal review | Yes | ☐ |
 | 12 | Verify end to end | Yes | ☐ |
 
@@ -339,6 +339,17 @@ Each group is all-or-nothing: set **all** of its variables or none. Redeploy aft
 - [ ] **Production keys** → redirect URI `https://app.yourdomain.com/api/integrations/qbo/callback`.
   Intuit requires a short app assessment questionnaire before production keys work.
 - [ ] `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_ENV=production`.
+
+### Xero
+- [ ] developer.xero.com/app/manage → **New app** → *Web app*. Company URL = your site; redirect URI
+      `https://app.yourdomain.com/api/integrations/xero/callback` (for now: `https://autocollect-ai-lake.vercel.app/api/integrations/xero/callback`).
+- [ ] **Configuration** → copy the Client ID, **Generate a secret** → Vercel `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` (Production) → redeploy.
+      Scopes are requested by the app (granular: `accounting.invoices`, `accounting.payments`, `accounting.contacts.read`, `accounting.settings.read`, `offline_access`).
+- [ ] Test with Xero's **Demo Company** (Xero → My Xero → Try the Demo Company): Settings → Integrations → **Connect Xero** → pick the Demo Company → **Sync now**.
+- [ ] Optional, faster updates: Xero app → **Webhooks** → delivery URL `https://…/api/integrations/xero/webhook`, events *Invoices* + *Contacts*,
+      copy the **Webhooks key** → Vercel `XERO_WEBHOOK_KEY` → redeploy → press **Send 'Intent to receive'** (must show OK).
+- [ ] Free tier: an uncertified app can connect **25 organisations**. Beyond that, apply for **Xero App Store** certification
+      (app listing, security self-assessment, demo video, support URL) — see FOUNDER-TODO.
 
 ### SMS reminders (Twilio)
 - [ ] twilio.com → buy a phone number; for US numbers complete **A2P 10DLC** registration.

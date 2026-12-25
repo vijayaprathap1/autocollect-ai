@@ -23,7 +23,7 @@ export async function activityRoutes(app: FastifyInstance) {
       external_id: string | null;
       customer_name: string | null;
     }>(`SELECT m.id, m.channel, m.status, m.sent_at, m.step_index,
-                i.external_id, c.name AS customer_name
+                COALESCE(i.display_number, i.external_id) AS external_id, c.name AS customer_name
            FROM messages m
            LEFT JOIN invoices i ON i.id = m.invoice_id
            LEFT JOIN customers c ON c.id = i.customer_id
@@ -39,7 +39,7 @@ export async function activityRoutes(app: FastifyInstance) {
       external_id: string | null;
       customer_name: string | null;
     }>(`SELECT r.id, r.classification, r.content, r.created_at,
-               i.external_id, c.name AS customer_name
+               COALESCE(i.display_number, i.external_id) AS external_id, c.name AS customer_name
           FROM replies r
           LEFT JOIN invoices i ON i.id = r.invoice_id
           LEFT JOIN customers c ON c.id = i.customer_id

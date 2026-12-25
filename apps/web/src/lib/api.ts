@@ -214,6 +214,12 @@ export type IntegrationDto = {
   livemode: boolean | null;
   importComplete: boolean | null;
   lastSyncAt: string | null;
+  lastError?: string | null;
+  /** Xero only */
+  organisation?: string | null;
+  writebackEnabled?: boolean | null;
+  paymentAccountId?: string | null;
+  paymentAccountName?: string | null;
 };
 
 export type IntegrationsResponse = {
@@ -228,6 +234,13 @@ export const stripeDisconnect = () => api.post<{ ok: boolean }>("/integrations/s
 export const qboConnect = () => api.post<{ url: string }>("/integrations/qbo/connect");
 export const qboSync = () => api.post<{ synced: number; mock: boolean; lastSyncAt: string }>("/integrations/qbo/sync");
 export const qboDisconnect = () => api.post<{ ok: boolean }>("/integrations/qbo/disconnect");
+export const xeroConnect = () => api.post<{ url: string }>("/integrations/xero/connect");
+export const xeroSync = () => api.post<{ synced: number; mock: boolean; lastSyncAt: string }>("/integrations/xero/sync");
+export const xeroDisconnect = () => api.post<{ ok: boolean }>("/integrations/xero/disconnect");
+export type XeroAccountDto = { id: string; code: string | null; name: string; currency: string | null };
+export const xeroAccounts = () => api.get<{ accounts: XeroAccountDto[] }>("/integrations/xero/accounts");
+export const xeroSettings = (s: { writebackEnabled: boolean; paymentAccountId: string | null; paymentAccountName: string | null }) =>
+  api.put<{ ok: boolean }>("/integrations/xero/settings", s);
 
 // ─── Customers / invoices ───────────────────────────────────────────────────
 

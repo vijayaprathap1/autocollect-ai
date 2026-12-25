@@ -11,6 +11,7 @@ type InvoiceRow = {
   id: string;
   customer_id: string | null;
   external_id: string | null;
+  display_number: string | null;
   source: string;
   amount_due: number;
   currency: string;
@@ -36,7 +37,7 @@ function toInvoice(row: InvoiceRow) {
     customerId: row.customer_id,
     customerName: row.customer_name,
     customerEmail: row.customer_email,
-    externalId: row.external_id,
+    externalId: row.display_number ?? row.external_id,
     source: row.source,
     amountDue: Number(row.amount_due),
     currency: row.currency,
@@ -58,7 +59,7 @@ function toInvoice(row: InvoiceRow) {
 
 const listSchema = z.object({
   status: z.enum(["open", "paid", "void", "uncollectible", "paused", "overdue"]).optional(),
-  source: z.enum(["stripe", "csv", "qbo"]).optional(),
+  source: z.enum(["stripe", "csv", "qbo", "xero"]).optional(),
   q: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
@@ -84,7 +85,7 @@ export async function invoicesRoutes(app: FastifyInstance) {
         WHERE i.tenant_id = $6
           AND ($1::text IS NULL OR ($1 = 'overdue' AND i.status = 'open' AND i.due_date < CURRENT_DATE) OR i.status = $1)
           AND ($2::text IS NULL OR i.source = $2)
-          AND ($3::text IS NULL OR c.name ILIKE $3 ESCAPE '\\' OR c.email ILIKE $3 ESCAPE '\\' OR i.external_id ILIKE $3 ESCAPE '\\')
+          AND ($3::text IS NULL OR c.name ILIKE $3 ESCAPE '\\' OR c.email ILIKE $3 ESCAPE '\\' OR i.external_id ILIKE $3 ESCAPE '\\' OR i.display_number ILIKE $3 ESCAPE '\\')
         ORDER BY i.due_date NULLS LAST, i.created_at DESC, i.id
         LIMIT ($4 + 1) OFFSET $5`,
       [q.status ?? null, q.source ?? null, likeContains(q.q), q.limit, q.offset, req.user.tenantId],

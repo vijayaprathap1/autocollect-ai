@@ -1,3 +1,4 @@
+import { queueXeroWriteback } from "./xero.sync.service.js";
 import { servicePool, withServiceTenant, withServiceTransaction } from "../../lib/db.js";
 import { assertInvoiceCapacity } from "../../lib/billing.js";
 import { reconcilePromises } from "../../lib/collections.js";
@@ -166,8 +167,19 @@ export async function markInvoicePaid(tenantId: string, invoiceExternalId: strin
 
 /** Mark one of our invoices paid by its internal id (Payment Link payments). */
 export async function markInvoicePaidById(tenantId: string, invoiceId: string): Promise<void> {
+  const before = await servicePool.query<{ source: string; amount_due: string; status: string }>(
+    `SELECT source, amount_due::text, status FROM invoices WHERE id::text = $2 AND tenant_id = $1`,
+    [tenantId, invoiceId],
+  );
   const changed = await settleStripeInvoice(tenantId, "id::text = $2", invoiceId, `paylink:${invoiceId}`, "Stripe Payment Link");
   if (changed) {
+    // A Xero invoice paid here must be marked paid in Xero too (sent by the Xero sync job).
+    const b = before.rows[0];
+    if (b?.source === "xero") {
+      await queueXeroWriteback(servicePool, tenantId, invoiceId, Number(b.amount_due), "AutoCollect payment link (Stripe)").catch((err) =>
+        console.error("xero write-back queue failed", err),
+      );
+    }
     await servicePool.query(
       `INSERT INTO audit_log (tenant_id, actor, action, detail) VALUES ($1, 'stripe', 'invoice_paid_via_payment_link', $2::jsonb)`,
       [tenantId, JSON.stringify({ invoice_id: invoiceId })],

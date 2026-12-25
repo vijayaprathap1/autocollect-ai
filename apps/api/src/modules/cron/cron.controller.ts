@@ -37,13 +37,14 @@ export async function cronRoutes(app: FastifyInstance) {
       const minute = new Date().getUTCMinutes();
       await enqueuePlatformJob("dunning");
       await enqueuePlatformJob("qbo-sync");
+      await enqueuePlatformJob("xero-sync");
       await enqueuePlatformJob("stripe-backfill");
       if (minute < 5) await enqueuePlatformJob("housekeeping");
       await enqueuePlatformJob("promise-reconcile");
       await enqueuePlatformJob("risk-refresh");
       await enqueuePlatformJob("activation");
       await enqueuePlatformJob("firm");
-      const jobs = await processJobs({ limit: 10 });
+      const jobs = await processJobs({ limit: 11 });
       return { ok: true, jobs };
     },
   });

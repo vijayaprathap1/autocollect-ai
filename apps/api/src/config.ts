@@ -143,6 +143,12 @@ export const config = {
   qboEnv: env("QBO_ENV", "sandbox"),
   qboSyncIntervalMs: envInt("QBO_SYNC_INTERVAL_MS", 15 * 60_000, { min: 60_000 }),
 
+  // Xero (developer.xero.com app; redirect URI = APP_URL/integrations/xero/callback)
+  xeroClientId: env("XERO_CLIENT_ID"),
+  xeroClientSecret: env("XERO_CLIENT_SECRET"),
+  /** Webhook signing key from the Xero app's Webhooks page (optional). */
+  xeroWebhookKey: env("XERO_WEBHOOK_KEY"),
+
   // Email: "auto" (Postmark if token set, else SMTP if configured, else mock/log), "postmark", "smtp", "ethereal", "mock"
   emailProvider: env("EMAIL_PROVIDER", "auto").toLowerCase(),
   postmarkServerToken: env("POSTMARK_SERVER_TOKEN"),
@@ -282,6 +288,10 @@ export function validateProductionConfig(): void {
   // QuickBooks is optional but must be complete if started.
   if (config.qboClientId || config.qboClientSecret) {
     need(Boolean(config.qboClientId && config.qboClientSecret), "QBO_CLIENT_ID and QBO_CLIENT_SECRET together");
+  }
+  // Xero is optional but must be complete if started.
+  if (config.xeroClientId || config.xeroClientSecret) {
+    need(Boolean(config.xeroClientId && config.xeroClientSecret), "XERO_CLIENT_ID and XERO_CLIENT_SECRET together");
   }
 
   if (problems.length > 0) {
