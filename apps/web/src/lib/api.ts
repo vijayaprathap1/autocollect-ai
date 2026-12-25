@@ -682,3 +682,57 @@ export type OnboardingDto = {
   detail: { invoiceCount: number; unapprovedTemplates: number; workflowEnabled: boolean };
 };
 export const getOnboarding = () => api.get<OnboardingDto>("/onboarding");
+
+// ─── Firm (multi-client) ─────────────────────────────────────────────────
+export type FirmWorkspaceDto = {
+  id: string;
+  name: string;
+  role: string;
+  plan: string;
+  currency: string;
+  parentTenantId: string | null;
+  outstanding: number;
+  overdue: number;
+  overdueCount: number;
+  collectedThisMonth: number;
+  needsReview: number;
+  openDisputes: number;
+  daysToPay: number | null;
+  baselineDays: number | null;
+  current: boolean;
+};
+export type FirmOverviewDto = {
+  workspaces: FirmWorkspaceDto[];
+  firm: { canAddClients: boolean; reason: string | null; clientCount: number; clientLimit: number; clientPlan: string };
+};
+export type ClientRowDto = { name: string; timezone?: string; reportEmail?: string };
+export const getFirmOverview = () => api.get<FirmOverviewDto>("/firm/overview");
+export const previewClients = (csv: string) =>
+  api.post<{ rows: ClientRowDto[]; errors: string[]; remaining: number }>("/firm/clients", { csv, dryRun: true });
+export const createClients = (csv: string) =>
+  api.post<{ created: { id: string; name: string }[]; remaining: number }>("/firm/clients", { csv });
+
+export type MonthlyReportDto = {
+  tenantId: string;
+  orgName: string;
+  firmName: string | null;
+  currency: string;
+  month: { start: string; end: string; label: string };
+  collected: number;
+  invoicesPaid: number;
+  collectedAfterReminder: number;
+  remindersSent: number;
+  outstanding: number;
+  overdue: number;
+  overdueCount: number;
+  daysToPay: number | null;
+  previousDaysToPay: number | null;
+  baselineDays: number | null;
+  topOverdue: { customer: string; amount: number; daysOverdue: number }[];
+};
+export type ReportSettingsDto = { enabled: boolean; recipients: string[]; lastSentMonth?: string | null };
+export const getMonthlyReport = (month?: string) =>
+  api.get<MonthlyReportDto>(`/reports/monthly${month ? `?month=${encodeURIComponent(month)}` : ""}`);
+export const getReportSettings = () => api.get<ReportSettingsDto>("/reports/settings");
+export const updateReportSettings = (s: ReportSettingsDto) =>
+  api.put<ReportSettingsDto>("/reports/settings", { enabled: s.enabled, recipients: s.recipients });

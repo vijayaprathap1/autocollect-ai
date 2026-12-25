@@ -298,6 +298,81 @@ d("API integration", () => {
     expect((await row()).nudge2).toBeNull();
   });
 
+  it("gives a Firm workspace a client overview, bulk client creation and monthly reports", async () => {
+    const jar = await signupAndVerify(`firm-${run}@example.com`, "Ledger Firm");
+    const me = (await call(jar, "GET", "/me")).body;
+    const firmId = me.tenant.id as string;
+
+    // Not on Firm yet: overview works, adding clients is gated.
+    const before = await call(jar, "GET", "/firm/overview");
+    expect(before.status).toBe(200);
+    expect(before.body.workspaces).toHaveLength(1);
+    expect(before.body.firm.canAddClients).toBe(false);
+    const gated = await call(jar, "POST", "/firm/clients", { csv: "Acme" }, ORIGIN);
+    expect(gated.status).toBe(403);
+
+    const { setTenantPlan } = await import("../../src/lib/billing.js");
+    await setTenantPlan(db.servicePool, firmId, "agency");
+
+    const preview = await call(jar, "POST", "/firm/clients", { csv: "name,timezone,email\nAcme Ltd,Europe/London,ap@acme.test\nBolt Inc", dryRun: true }, ORIGIN);
+    expect(preview.status).toBe(200);
+    expect(preview.body.rows).toHaveLength(2);
+    expect(preview.body.errors).toEqual([]);
+    const bad = await call(jar, "POST", "/firm/clients", { csv: "Acme\nacme" }, ORIGIN);
+    expect(bad.status).toBe(400);
+
+    const created = await call(jar, "POST", "/firm/clients", { csv: "Acme Ltd,Europe/London,ap@acme.test\nBolt Inc" }, ORIGIN);
+    expect(created.status).toBe(200);
+    expect(created.body.created).toHaveLength(2);
+    const acmeId = created.body.created[0].id as string;
+    const acme = (
+      await db.servicePool.query<{ parent_tenant_id: string; plan: string; invoice_limit: number | null; timezone: string; recipients: string[]; balance: number }>(
+        `SELECT t.parent_tenant_id, t.plan, t.invoice_limit, t.timezone, t.client_report_recipients AS recipients, w.balance
+           FROM tenants t JOIN credit_wallets w ON w.tenant_id = t.id WHERE t.id = $1`,
+        [acmeId],
+      )
+    ).rows[0];
+    expect(acme).toMatchObject({ parent_tenant_id: firmId, plan: "growth", invoice_limit: null, timezone: "Europe/London", recipients: ["ap@acme.test"], balance: 1000 });
+
+    // Overview lists the firm first, then its clients, with live numbers.
+    await db.servicePool.query(
+      `INSERT INTO invoices (tenant_id, source, external_id, amount_due, issue_date, due_date, status)
+       VALUES ($1, 'csv', 'f-1', 50000, CURRENT_DATE - 40, CURRENT_DATE - 10, 'open'),
+              ($1, 'csv', 'f-2', 20000, CURRENT_DATE - 30, CURRENT_DATE - 5, 'open')`,
+      [acmeId],
+    );
+    const overview = await call(jar, "GET", "/firm/overview");
+    expect(overview.body.workspaces.map((w: { name: string }) => w.name)).toEqual(["Ledger Firm", "Acme Ltd", "Bolt Inc"]);
+    expect(overview.body.workspaces.find((w: { id: string }) => w.id === acmeId)).toMatchObject({ overdue: 70000, overdueCount: 2 });
+    expect(overview.body.firm).toMatchObject({ canAddClients: true, clientCount: 2 });
+
+    // A client workspace cannot add clients of its own.
+    expect((await call(jar, "POST", "/auth/switch-organization", { tenantId: acmeId }, ORIGIN)).status).toBe(200);
+    expect((await call(jar, "POST", "/firm/clients", { csv: "Nested" }, ORIGIN)).status).toBe(403);
+    const report = await call(jar, "GET", "/reports/monthly?month=" + new Date().toISOString().slice(0, 7));
+    expect(report.status).toBe(200);
+    expect(report.body).toMatchObject({ orgName: "Acme Ltd", firmName: "Ledger Firm", overdue: 70000 });
+    expect((await call(jar, "GET", "/reports/monthly?month=2999-01")).status).toBe(400);
+
+    // Monthly report: sent once to the client's report address, branded with the firm.
+    const { runClientReports } = await import("../../src/lib/firm.js");
+    const nextMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 2));
+    mail.length = 0;
+    const first = await runClientReports(nextMonth, { only: [acmeId, firmId] });
+    expect(first.sent).toBe(1);
+    expect(mail.join("\n")).toContain("ap@acme.test");
+    expect(mail.join("\n")).toContain("Ledger Firm");
+    expect((await runClientReports(nextMonth, { only: [acmeId, firmId] })).sent).toBe(0);
+
+    // Leaving Firm drops the linked clients back to Starter limits.
+    await setTenantPlan(db.servicePool, firmId, "growth");
+    const plan = await db.servicePool.query<{ plan: string }>(`SELECT plan FROM tenants WHERE id = $1`, [acmeId]);
+    expect(plan.rows[0].plan).toBe("starter");
+
+    const settings = await call(jar, "PUT", "/reports/settings", { enabled: false, recipients: ["Owner@Acme.test"] }, ORIGIN);
+    expect(settings.body).toEqual({ enabled: false, recipients: ["owner@acme.test"] });
+  });
+
   it("accepts browser error reports without auth", async () => {
     const ok = await call(null, "POST", "/client-errors", { message: "boom", url: "/reset-password?token=secret" }, ORIGIN);
     expect(ok.status).toBe(204);

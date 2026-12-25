@@ -45,11 +45,14 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 - [x] Activation nudges to the verified owner at 24 h and 72 h if nothing was sent (`activation` job: hourly on the worker, daily via Vercel cron). Claim-before-send, never repeated, never to workspaces older than 7 / 10 days.
 - [ ] Founder: create the PostHog + Sentry projects and set `POSTHOG_KEY` / `SENTRY_DSN` in Vercel (GO-LIVE 9.1b–c).
 
-## Sprint 4 — Firm features ⏳
+## Sprint 4 — Firm features ✅
 
-- Firm dashboard: for users in several organisations, one overview of all client workspaces (overdue, collected this month, needs review), using the existing `switch-organization` membership model.
-- Monthly client report email/PDF: "We collected $X for you this month" with DSO trend.
-- Bulk workspace creation for firms (CSV of clients).
+- [x] **Clients page** (`/firm`, `GET /firm/overview`): every workspace the user belongs to with outstanding, overdue, collected this month, replies to review + open disputes, and days to pay; one click switches into a workspace. Shown in the nav to users with several workspaces or on Firm.
+- [x] **Bulk client workspaces** (`POST /firm/clients`, CSV `name[,timezone][,report email]`, with a dry-run preview). Firm plan only, up to **25** clients per firm (`FIRM_MAX_CLIENTS`). Clients are linked by `tenants.parent_tenant_id`, owned by the person who created them, copy the firm's currency / send hour / weekend setting.
+- [x] **Firm coverage**: while the parent is on Firm, each client gets **Growth limits** (unlimited invoices, 3 seats, 1,000 reminders/month), topped up monthly by the `firm` job. If the firm leaves Firm, clients drop to Starter (`syncFirmClients` in `setTenantPlan`). A client paying for its own subscription is left alone.
+- [x] **Monthly report** (`/reports/monthly`, `GET /reports/monthly?month=YYYY-MM`): collected, paid after a reminder, reminders sent, outstanding, overdue, days to pay vs baseline or prior month, largest overdue balances. "Print / Save as PDF" uses the browser print view.
+- [x] **Monthly email** on the 1st (`firm` job, hourly on the worker / daily via cron), claimed per workspace and month so it never repeats; skipped for empty months. Recipients default to verified owners/admins, or up to 10 addresses set on the report page (e.g. the client's AP contact). Branded with the firm's name for client workspaces.
+- Pricing decision to confirm: Firm = $399 covering up to 25 client workspaces at Growth limits. Change `FIRM_MAX_CLIENTS` / `FIRM_CLIENT_PLAN` in `apps/api/src/lib/billing.ts` and the pricing copy if you want a different deal.
 
 ## Sprint 5 — Xero integration ⏳
 
@@ -66,8 +69,11 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 
 ## Founder track (not code)
 
-- Merge PR #12; rotate the exposed OpenAI key; fix `OPENAI_API_KEY =` in `.env.local`.
-- Create new Stripe prices (Sprint 1) and update Vercel env.
+The full, current checklist lives in [FOUNDER-TODO.md](FOUNDER-TODO.md).
+
+- [x] Merge PRs #12–#15 to production.
+- [x] Create the $49 / $149 / $399 Stripe prices (botly test mode) and update Vercel env.
+- Rotate the exposed OpenAI key; fix `OPENAI_API_KEY =` in `.env.local`.
 - Domain, business email, SPF / DKIM / DMARC, Postmark custom return-path.
 - Register the company, bank account, legal pages review.
 - Demo video, one-pager, Calendly, CRM; start 3 hours/day outreach.

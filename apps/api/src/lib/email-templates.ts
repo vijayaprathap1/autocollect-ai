@@ -259,3 +259,97 @@ export function activationNudgeEmail(params: {
     text: textWrap(headline, `Hi ${params.userName},\n\n${plainIntro}\n\nNext step: ${step.line}\n${url}\n\nReply to this email if you're stuck.`),
   };
 }
+
+function formatMoney(cents: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: (currency || "usd").toUpperCase() }).format((cents ?? 0) / 100);
+  } catch {
+    return `$${((cents ?? 0) / 100).toFixed(2)}`;
+  }
+}
+
+/**
+ * Monthly "we collected $X for you" summary. When the workspace was created
+ * by a firm, the email is branded with the firm's name — that is who the
+ * client hired.
+ */
+export function monthlyClientReportEmail(
+  r: {
+    orgName: string;
+    firmName: string | null;
+    currency: string;
+    month: { label: string };
+    collected: number;
+    invoicesPaid: number;
+    collectedAfterReminder: number;
+    remindersSent: number;
+    outstanding: number;
+    overdue: number;
+    overdueCount: number;
+    daysToPay: number | null;
+    previousDaysToPay: number | null;
+    baselineDays: number | null;
+    topOverdue: { customer: string; amount: number; daysOverdue: number }[];
+  },
+  reportUrl: string,
+): Rendered {
+  const brand = r.firmName ?? APP_NAME;
+  const m = (c: number) => formatMoney(c, r.currency);
+  const headline = `${m(r.collected)} collected in ${r.month.label}`;
+  const who = r.firmName ? `${escapeHtml(r.firmName)} collected` : "We collected";
+  let trend = "";
+  let trendText = "";
+  if (r.daysToPay != null) {
+    const base = r.baselineDays ?? r.previousDaysToPay;
+    const versus = r.baselineDays != null ? "before AutoCollect" : "the month before";
+    if (base != null && base > r.daysToPay) {
+      trendText = `Invoices were paid in ${r.daysToPay} days on average, ${Math.round((base - r.daysToPay) * 10) / 10} days faster than ${versus} (${base} days).`;
+    } else {
+      trendText = `Invoices were paid in ${r.daysToPay} days on average.`;
+    }
+    trend = `<p>${escapeHtml(trendText)}</p>`;
+  }
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:8px 0;color:#64748b;">${escapeHtml(label)}</td><td style="padding:8px 0;text-align:right;font-weight:600;color:#0f172a;">${escapeHtml(value)}</td></tr>`;
+  const table = `<table role="presentation" style="width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0;margin:16px 0;">
+    ${row("Collected", m(r.collected))}
+    ${row("Invoices paid", String(r.invoicesPaid))}
+    ${row("Paid after a reminder", m(r.collectedAfterReminder))}
+    ${row("Reminders sent", String(r.remindersSent))}
+    ${row("Still outstanding", m(r.outstanding))}
+    ${row(`Overdue (${r.overdueCount})`, m(r.overdue))}
+  </table>`;
+  const top = r.topOverdue.length
+    ? `<p style="margin-bottom:4px;"><strong>Largest overdue balances</strong></p><ul style="margin-top:0;padding-left:20px;">${r.topOverdue
+        .map((o) => `<li>${escapeHtml(o.customer)}: ${escapeHtml(m(o.amount))}, ${o.daysOverdue} days overdue</li>`)
+        .join("")}</ul>`
+    : "";
+  const html = wrap(
+    headline,
+    `<h1 style="font-size:22px;margin:0 0 16px;color:#0f172a;">${escapeHtml(headline)}</h1>
+    <p>${who} <strong>${escapeHtml(m(r.collected))}</strong> for <strong>${escapeHtml(r.orgName)}</strong> in ${escapeHtml(r.month.label)}.</p>
+    ${trend}
+    ${table}
+    ${top}
+    ${button(reportUrl, "View the full report")}
+    ${fallbackLink(reportUrl)}`,
+    { brand },
+  );
+  const text = [
+    `${r.firmName ? `${r.firmName} collected` : "We collected"} ${m(r.collected)} for ${r.orgName} in ${r.month.label}.`,
+    trendText,
+    "",
+    `Collected: ${m(r.collected)}`,
+    `Invoices paid: ${r.invoicesPaid}`,
+    `Paid after a reminder: ${m(r.collectedAfterReminder)}`,
+    `Reminders sent: ${r.remindersSent}`,
+    `Still outstanding: ${m(r.outstanding)}`,
+    `Overdue (${r.overdueCount}): ${m(r.overdue)}`,
+    ...(r.topOverdue.length ? ["", "Largest overdue balances:", ...r.topOverdue.map((o) => `- ${o.customer}: ${m(o.amount)}, ${o.daysOverdue} days overdue`)] : []),
+    "",
+    `Full report: ${reportUrl}`,
+  ]
+    .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
+    .join("\n");
+  return { subject: `${r.orgName}: ${headline}`, html, text: `${text}\n\n— ${brand}` };
+}
