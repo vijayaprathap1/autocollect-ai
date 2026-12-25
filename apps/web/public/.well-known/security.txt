@@ -1,0 +1,5 @@
+Contact: mailto:support@botly.in
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://autocollect-ai-lake.vercel.app/.well-known/security.txt
+Policy: https://autocollect-ai-lake.vercel.app/security#report

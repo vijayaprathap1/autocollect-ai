@@ -4,6 +4,8 @@ import { cn } from "@/components/ui";
 /** Shared pieces of the public site (landing, terms, privacy). */
 
 export const CONTACT_EMAIL = "support@botly.in";
+/** Public status page (e.g. Better Stack or UptimeRobot). Footer link appears only when set at build time. */
+export const STATUS_URL = (import.meta.env.VITE_STATUS_URL as string | undefined)?.trim() || null;
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const btnBase = "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-200";
@@ -95,6 +97,23 @@ export function SiteFooter({ links = [], dark = false }: { links?: { href: strin
                   Privacy
                 </Link>
               </li>
+              <li>
+                <Link to="/security" className={linkClass}>
+                  Security
+                </Link>
+              </li>
+              <li>
+                <Link to="/dpa" className={linkClass}>
+                  DPA
+                </Link>
+              </li>
+              {STATUS_URL && (
+                <li>
+                  <a href={STATUS_URL} className={linkClass} target="_blank" rel="noopener noreferrer">
+                    Status
+                  </a>
+                </li>
+              )}
               <li>
                 <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
                   Contact

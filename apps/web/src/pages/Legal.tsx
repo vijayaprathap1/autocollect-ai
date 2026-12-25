@@ -11,18 +11,44 @@ import { cn } from "@/components/ui";
  * retention). Update them when that behaviour changes, and bump LAST_UPDATED.
  * OPERATOR is the legal party customers contract with.
  */
-const LAST_UPDATED = "21 December 2026";
-const OPERATOR = "an individual proprietor based in India, trading as AutoCollect AI";
+export const LAST_UPDATED = "25 December 2026";
+/**
+ * Where production data lives: the Neon database region, which the Vercel
+ * functions are pinned next to (vercel.json "regions"). Change both together.
+ */
+export const DATA_LOCATION = "South Korea (Seoul)";
+export const OPERATOR = "an individual proprietor based in India, trading as AutoCollect AI";
 
-const Mail = () => (
+export const Mail = () => (
   <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
     {CONTACT_EMAIL}
   </a>
 );
 
-type Section = { id: string; title: string; body: ReactNode };
+export type Section = { id: string; title: string; body: ReactNode };
 
-function LegalPage({ title, intro, sections }: { title: string; intro: ReactNode; sections: Section[] }) {
+const LEGAL_LINKS = [
+  { to: "/terms", label: "Terms of Service" },
+  { to: "/privacy", label: "Privacy Policy" },
+  { to: "/dpa", label: "Data Processing Agreement" },
+  { to: "/security", label: "Security" },
+];
+
+export function LegalPage({
+  title,
+  intro,
+  sections,
+  eyebrow = "Legal",
+  path,
+}: {
+  title: string;
+  intro: ReactNode;
+  sections: Section[];
+  eyebrow?: string;
+  /** This page's own route, left out of the "see also" links. */
+  path: string;
+}) {
+  const related = LEGAL_LINKS.filter((l) => l.to !== path);
   useEffect(() => {
     document.title = `${title} — AutoCollect AI`;
     window.scrollTo(0, 0);
@@ -59,7 +85,7 @@ function LegalPage({ title, intro, sections }: { title: string; intro: ReactNode
         </aside>
 
         <article className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Legal</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
           <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-navy sm:text-5xl">{title}</h1>
           <p className="mt-3 text-sm text-muted">Last updated {LAST_UPDATED}</p>
           <div className="mt-6 text-base leading-relaxed text-slate-700">{intro}</div>
@@ -78,10 +104,15 @@ function LegalPage({ title, intro, sections }: { title: string; intro: ReactNode
           </div>
 
           <p className="mt-12 rounded-xl border border-slate-200 bg-white p-5 text-sm text-muted">
-            Questions about this page? Email <Mail />. See also our{" "}
-            <Link to={title.startsWith("Terms") ? "/privacy" : "/terms"} className="font-medium text-primary hover:underline">
-              {title.startsWith("Terms") ? "Privacy Policy" : "Terms of Service"}
-            </Link>
+            Questions about this page? Email <Mail />. See also:{" "}
+            {related.map((l, i) => (
+              <span key={l.to}>
+                {i > 0 && (i === related.length - 1 ? " and " : ", ")}
+                <Link to={l.to} className="font-medium text-primary hover:underline">
+                  {l.label}
+                </Link>
+              </span>
+            ))}
             .
           </p>
         </article>
@@ -278,6 +309,7 @@ export function Terms() {
   return (
     <LegalPage
       title="Terms of Service"
+      path="/terms"
       intro={
         <p>
           These terms are the agreement between you and AutoCollect AI for using the service. By creating an account or using the service, you agree
@@ -291,15 +323,19 @@ export function Terms() {
 
 // ─── Privacy Policy ──────────────────────────────────────────────────────────
 
-const SUBPROCESSORS = [
-  ["Vercel", "Application hosting", "United States"],
-  ["Neon", "Database hosting", "United States"],
+export const SUBPROCESSORS = [
+  ["Vercel", "Application hosting", DATA_LOCATION],
+  ["Neon", "Database hosting", DATA_LOCATION],
   ["Postmark (ActiveCampaign)", "Sending and receiving email", "United States"],
   ["Stripe", "Subscription billing; invoice sync and payment links when you connect Stripe", "United States"],
+  ["Upstash", "Rate limiting (IP addresses, kept for minutes)", "United States"],
   ["Intuit QuickBooks", "Invoice sync, only when you connect QuickBooks", "United States"],
-  ["OpenAI", "AI classification of replies and drafted responses, when enabled", "United States"],
+  ["Xero", "Invoice and payment sync, only when you connect Xero", "New Zealand / United States"],
+  ["OpenAI or Anthropic", "AI classification of replies and drafted responses, when enabled", "United States"],
   ["Twilio", "SMS reminders, only when enabled for your workspace", "United States"],
   ["Google", "Sign-in, only when you choose “Continue with Google”", "United States"],
+  ["Sentry", "Error monitoring (technical error details)", "United States"],
+  ["PostHog", "Product usage counts per workspace, with no names, emails or invoice details", "United States"],
 ];
 
 export function Privacy() {
@@ -382,7 +418,8 @@ export function Privacy() {
         <>
           <p>
             We use one essential cookie to keep you signed in, and short-lived cookies during sign-in with Google. We do not use advertising or
-            analytics cookies, so there is no cookie banner.
+            analytics cookies, so there is no cookie banner. We count a few product milestones per workspace (such as sign-up and first payment
+            collected) on our servers, without names, emails or invoice details.
           </p>
           <p>
             Reminder emails record delivery, opens and link clicks so the sender can see whether a reminder was received. Recipients can block open
@@ -425,9 +462,13 @@ export function Privacy() {
       title: "International transfers",
       body: (
         <p>
-          Our service is operated from India and our data is stored in the United States. If you are in the European Economic Area, the United Kingdom
+          Our service is operated from India, our data is stored in {DATA_LOCATION}, and several of the providers below are in the United States. If you are in the European Economic Area, the United Kingdom
           or another region with data-transfer rules, your data will be transferred outside that region. Where required, we rely on appropriate
-          safeguards such as standard contractual clauses with our providers. If you need a data processing agreement, email <Mail />.
+          safeguards such as standard contractual clauses with our providers. Our{" "}
+          <Link to="/dpa" className="font-medium text-primary hover:underline">
+            Data Processing Agreement
+          </Link>{" "}
+          covers customer data you bring into the service.
         </p>
       ),
     },
@@ -451,6 +492,13 @@ export function Privacy() {
           <li>Each workspace is isolated at the database level using row-level security.</li>
           <li>Passwords are hashed with argon2id. Connection tokens are encrypted at rest. All traffic uses HTTPS.</li>
           <li>Sessions are stored server-side, so you can review and revoke them from your account settings.</li>
+          <li>
+            More detail is on our{" "}
+            <Link to="/security" className="font-medium text-primary hover:underline">
+              Security page
+            </Link>
+            .
+          </li>
         </ul>
       ),
     },
@@ -487,6 +535,7 @@ export function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"
+      path="/privacy"
       intro={
         <p>
           This policy explains what personal data AutoCollect AI handles, why, who it is shared with and the choices you have. We have tried to write

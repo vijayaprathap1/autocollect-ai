@@ -17,6 +17,8 @@ installGlobalErrorReporting();
 const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+const Security = lazy(() => import("./pages/Trust").then((m) => ({ default: m.Security })));
+const Dpa = lazy(() => import("./pages/Trust").then((m) => ({ default: m.Dpa })));
 const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
 const SignUp = lazy(() => import("./pages/SignUp").then((m) => ({ default: m.SignUp })));
 const AdminLogin = lazy(() => import("./pages/AdminLogin").then((m) => ({ default: m.AdminLogin })));
@@ -92,6 +94,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/" element={<Page><Landing /></Page>} />
             <Route path="/terms" element={<Page><Terms /></Page>} />
             <Route path="/privacy" element={<Page><Privacy /></Page>} />
+            <Route path="/security" element={<Page><Security /></Page>} />
+            <Route path="/dpa" element={<Page><Dpa /></Page>} />
             {/* Signed-out only */}
             <Route element={<PublicRoute />}>
               <Route path="/login" element={<Page><Login /></Page>} />
