@@ -37,12 +37,13 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 - [ ] Founder: add the guarantee terms to the Terms page; decide who handles claims.
 - Later: use the provider's own payment date from Stripe/QuickBooks instead of the sync time; measure the baseline automatically from imported payment history.
 
-## Sprint 3 — Activation and measurement ⏳
+## Sprint 3 — Activation and measurement ✅ (branch `feat/activation`)
 
-- In-app onboarding checklist: connect a source → review the sequence → send the first reminder → first payment collected.
-- PostHog (env-gated `VITE_POSTHOG_KEY`): signup, activated, first_payment, upgrade events. No PII in event properties.
-- Sentry (env-gated `SENTRY_DSN` / `VITE_SENTRY_DSN`) for API and web.
-- Activation email nudges at 24 h and 72 h if no reminder was sent.
+- [x] Dashboard checklist (`GET /onboarding`, derived from real data): import invoices → turn on the sequence → first reminder sent → first invoice paid. Dismissable per workspace.
+- [x] PostHog, **server-side** (`POSTHOG_KEY`, no browser SDK so the "no analytics cookies" privacy promise stays true): `signup`, `activated`, `first_payment`, `upgrade`. Workspace id only, no PII.
+- [x] Sentry for API and web via one `SENTRY_DSN`: the browser posts to `POST /client-errors` (same-origin, rate-limited, query strings stripped), which forwards to the existing envelope sink.
+- [x] Activation nudges to the verified owner at 24 h and 72 h if nothing was sent (`activation` job: hourly on the worker, daily via Vercel cron). Claim-before-send, never repeated, never to workspaces older than 7 / 10 days.
+- [ ] Founder: create the PostHog + Sentry projects and set `POSTHOG_KEY` / `SENTRY_DSN` in Vercel (GO-LIVE 9.1b–c).
 
 ## Sprint 4 — Firm features ⏳
 

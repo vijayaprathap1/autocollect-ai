@@ -671,3 +671,14 @@ export type DsoDto = {
 
 export const getDso = () => api.get<DsoDto>("/dso");
 export const setDsoBaseline = (days: number) => api.put<DsoDto>("/dso/baseline", { days });
+
+// ─── Onboarding / activation ────────────────────────────────────────────────
+
+export type OnboardingStepId = "source" | "sequence" | "first_reminder" | "first_payment";
+export type OnboardingDto = {
+  steps: { id: OnboardingStepId; done: boolean }[];
+  completed: number;
+  total: number;
+  detail: { invoiceCount: number; unapprovedTemplates: number; workflowEnabled: boolean };
+};
+export const getOnboarding = () => api.get<OnboardingDto>("/onboarding");

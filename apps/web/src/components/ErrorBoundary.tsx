@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { reportError } from "@/lib/report-error";
 
 type State = { error: Error | null };
 
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       return;
     }
     console.error("UI error", error, info.componentStack);
+    reportError(error, "render");
   }
 
   render() {

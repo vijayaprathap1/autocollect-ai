@@ -305,6 +305,14 @@ Reminders are sent by the Postgres job worker. On Docker / a VM the API process 
 - [ ] 9.1 **Error alerts** — create an incoming webhook in Slack (*Apps → Incoming Webhooks*)
   or Discord (*Channel settings → Integrations → Webhooks*) → copy the URL →
   `ERROR_WEBHOOK_URL` in Vercel → redeploy. Every server error is then posted there.
+- [ ] 9.1b **Sentry (optional, free tier)** — sentry.io → new *Node.js* project → copy the DSN →
+  `SENTRY_DSN` in Vercel → redeploy. Server errors **and** browser errors (forwarded through
+  `POST /api/client-errors`, query strings stripped) both arrive there. No browser SDK, no CSP change.
+- [ ] 9.1c **PostHog product analytics (optional, free tier)** — posthog.com → project → copy the
+  *Project API key* → `POSTHOG_KEY` in Vercel (set `POSTHOG_HOST=https://eu.i.posthog.com` for an EU
+  project) → redeploy. Server-side events only: `signup`, `activated` (first reminder sent),
+  `first_payment`, `upgrade` — keyed by workspace id, no PII, no cookies. Build the funnel
+  *signup → activated → first_payment → upgrade* in PostHog.
 - [ ] 9.2 **Uptime monitor** — free account at UptimeRobot or Better Stack → HTTP monitor on
   `https://app.yourdomain.com/api/ready`, every 5 minutes, alert to your email/phone.
 - [ ] 9.3 **Backups** — confirm Neon point-in-time restore is on (3.2). Put a calendar
