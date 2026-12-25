@@ -244,6 +244,67 @@ d("API integration", () => {
     expect(locked.body.error.code).toBe("BASELINE_LOCKED");
   });
 
+  it("tracks activation milestones and nudges a stalled workspace once", async () => {
+    const jar = await signupAndVerify(`act-${run}@example.com`, "Activation Co");
+    const tenantId = (await call(jar, "GET", "/me")).body.tenant.id as string;
+    const { runActivation } = await import("../../src/lib/activation.js");
+    const row = async () =>
+      (
+        await db.servicePool.query<{ signup: Date | null; activated: Date | null; nudge1: Date | null; nudge2: Date | null }>(
+          `SELECT signup_tracked_at AS signup, activated_at AS activated, activation_nudge_1_at AS nudge1, activation_nudge_2_at AS nudge2
+             FROM tenants WHERE id = $1`,
+          [tenantId],
+        )
+      ).rows[0];
+
+    const fresh = await call(jar, "GET", "/onboarding");
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.completed).toBe(0);
+    expect(fresh.body.steps.map((s: { id: string }) => s.id)).toEqual(["source", "sequence", "first_reminder", "first_payment"]);
+
+    // Signup is recorded on the first pass; too young for a nudge.
+    await runActivation();
+    expect((await row()).signup).not.toBeNull();
+    expect((await row()).nudge1).toBeNull();
+
+    // A day and a bit later with nothing sent: exactly one nudge, never repeated.
+    await db.servicePool.query(`UPDATE tenants SET created_at = now() - interval '30 hours' WHERE id = $1`, [tenantId]);
+    await runActivation();
+    const nudged = (await row()).nudge1;
+    expect(nudged).not.toBeNull();
+    await runActivation();
+    expect((await row()).nudge1?.getTime()).toBe(nudged?.getTime());
+    expect((await row()).nudge2).toBeNull();
+
+    // First reminder sent: activated, and the checklist reflects it.
+    const inv = await db.servicePool.query<{ id: string }>(
+      `INSERT INTO invoices (tenant_id, source, external_id, amount_due, issue_date, status)
+       VALUES ($1, 'csv', 'act-1', 1000, CURRENT_DATE - 10, 'open') RETURNING id`,
+      [tenantId],
+    );
+    await db.servicePool.query(
+      `INSERT INTO messages (tenant_id, invoice_id, step_index, channel, status, sent_at) VALUES ($1, $2, 0, 'email', 'sent', now())`,
+      [tenantId, inv.rows[0].id],
+    );
+    await runActivation();
+    expect((await row()).activated).not.toBeNull();
+    const after = await call(jar, "GET", "/onboarding");
+    expect(after.body.steps.find((s: { id: string }) => s.id === "source").done).toBe(true);
+    expect(after.body.steps.find((s: { id: string }) => s.id === "first_reminder").done).toBe(true);
+
+    // Activated workspaces never get the 72 h nudge.
+    await db.servicePool.query(`UPDATE tenants SET created_at = now() - interval '80 hours' WHERE id = $1`, [tenantId]);
+    await runActivation();
+    expect((await row()).nudge2).toBeNull();
+  });
+
+  it("accepts browser error reports without auth", async () => {
+    const ok = await call(null, "POST", "/client-errors", { message: "boom", url: "/reset-password?token=secret" }, ORIGIN);
+    expect(ok.status).toBe(204);
+    const bad = await call(null, "POST", "/client-errors", { message: "" }, ORIGIN);
+    expect(bad.status).toBe(400);
+  });
+
   it("grants plan credits exactly once per billing period", async () => {
     const jar = await signupAndVerify(`credits-${run}@example.com`, "Credit Co");
     const tenantId = (await call(jar, "GET", "/me")).body.tenant.id as string;

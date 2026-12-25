@@ -187,6 +187,9 @@ export const config = {
   errorWebhookUrl: env("ERROR_WEBHOOK_URL"),
   /** Sentry DSN. When set, unhandled errors are posted as envelopes. Empty disables it. */
   sentryDsn: env("SENTRY_DSN"),
+  /** PostHog project key for server-side product events. Empty disables analytics. */
+  posthogKey: env("POSTHOG_KEY"),
+  posthogHost: env("POSTHOG_HOST", "https://us.i.posthog.com"),
   /** If set, GET /metrics requires `Authorization: Bearer <token>`. */
   metricsToken: env("METRICS_TOKEN"),
   providerTimeoutMs: envInt("PROVIDER_TIMEOUT_MS", 15_000, { min: 1_000 }),

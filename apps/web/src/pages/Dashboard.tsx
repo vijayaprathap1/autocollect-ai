@@ -7,6 +7,7 @@ import { formatDate, formatMoney, timeAgo } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { StripeWelcome } from "@/components/StripeWelcome";
 import { PaidFasterCard } from "@/components/PaidFasterCard";
+import { ActivationChecklist } from "@/components/ActivationChecklist";
 
 // ─── Charts (dependency-free SVG) ────────────────────────────────────────────
 
@@ -518,6 +519,7 @@ export function Dashboard() {
         />
         <p className="sr-only" role="status">Showing {rangeLabels[selectedRange]}</p>
         <StripeWelcome />
+        <ActivationChecklist />
 
         {/* KPI row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

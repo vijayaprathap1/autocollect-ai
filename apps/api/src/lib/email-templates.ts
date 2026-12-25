@@ -217,3 +217,45 @@ export function reminderEmail(params: {
   const text = `${params.body}\n\n--\n${notice}${address ? `\n${params.companyName}, ${address.replace(/\n/g, ", ")}` : ""}`;
   return { subject: params.subject, html, text };
 }
+
+/**
+ * Activation nudge for a workspace that has not sent a reminder yet.
+ * `stage` 1 goes out about a day after signup, 2 about three days after.
+ */
+export function activationNudgeEmail(params: {
+  stage: 1 | 2;
+  userName: string;
+  orgName: string;
+  nextStep: "connect" | "approve" | "enable";
+  appUrl: string;
+}): Rendered {
+  const steps = {
+    connect: { label: "Import your invoices", path: "/settings?tab=integrations", line: "Connect Stripe or QuickBooks, or upload a CSV of open invoices." },
+    approve: { label: "Review your reminders", path: "/templates", line: "Read and approve the reminder emails. Nothing sends until you do." },
+    enable: { label: "Turn on your sequence", path: "/workflows", line: "Switch on the sequence and the first reminders go out at your send hour." },
+  } as const;
+  const step = steps[params.nextStep];
+  const url = `${params.appUrl.replace(/\/+$/, "")}${step.path}`;
+  const headline =
+    params.stage === 1 ? "You're one step from your first reminder" : "Your overdue invoices are still waiting";
+  const intro =
+    params.stage === 1
+      ? `Your ${APP_NAME} workspace <strong>${escapeHtml(params.orgName)}</strong> is set up, but no reminders have gone out yet.`
+      : `It's been a few days and <strong>${escapeHtml(params.orgName)}</strong> hasn't sent a reminder yet. Most workspaces send their first one in under ten minutes.`;
+  const html = wrap(headline, `
+    <h1 style="font-size:22px;margin:0 0 16px;color:#0f172a;">${headline}</h1>
+    <p>Hi ${escapeHtml(params.userName)},</p>
+    <p>${intro}</p>
+    <p><strong>Next step:</strong> ${step.line}</p>
+    ${button(url, step.label)}
+    <p>Stuck on something? Reply to this email and a person will help.</p>
+    ${fallbackLink(url)}`);
+  const plainIntro = params.stage === 1
+    ? `Your ${APP_NAME} workspace ${params.orgName} is set up, but no reminders have gone out yet.`
+    : `${params.orgName} hasn't sent a reminder yet. Most workspaces send their first one in under ten minutes.`;
+  return {
+    subject: params.stage === 1 ? `Send your first reminder with ${APP_NAME}` : `Still want to get paid faster?`,
+    html,
+    text: textWrap(headline, `Hi ${params.userName},\n\n${plainIntro}\n\nNext step: ${step.line}\n${url}\n\nReply to this email if you're stuck.`),
+  };
+}

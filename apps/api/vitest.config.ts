@@ -34,6 +34,8 @@ export default defineConfig({
       GOOGLE_CLIENT_ID: "",
       GOOGLE_CLIENT_SECRET: "",
       ERROR_WEBHOOK_URL: "",
+      SENTRY_DSN: "",
+      POSTHOG_KEY: "",
     },
   },
 });

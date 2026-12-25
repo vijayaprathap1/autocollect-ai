@@ -1,5 +1,6 @@
 import { ApiError } from "./errors.js";
 import type { Queryable } from "./db.js";
+import { track } from "./analytics.js";
 
 export const PLANS = {
   starter: { name: "Starter", invoiceLimit: 25, seatLimit: 1, creditsPerMonth: 50, monthlyPriceCents: 0, whiteLabel: false },
@@ -75,10 +76,17 @@ export async function assertInvoiceCapacity(
 
 /** Set a tenant's plan and keep the limits consistent. */
 export async function setTenantPlan(db: Db, tenantId: string, plan: PlanKey): Promise<void> {
-  await db.query(
-    `UPDATE tenants SET plan = $2, invoice_limit = $3, seat_limit = $4, updated_at = now() WHERE id = $1`,
+  const before = await db.query<{ old_plan: string | null }>(
+    `UPDATE tenants t SET plan = $2, invoice_limit = $3, seat_limit = $4, updated_at = now()
+       FROM (SELECT plan AS old_plan FROM tenants WHERE id = $1) o
+      WHERE t.id = $1
+      RETURNING o.old_plan`,
     [tenantId, plan, PLANS[plan].invoiceLimit, PLANS[plan].seatLimit],
   );
+  const from = before.rows[0]?.old_plan ?? null;
+  const rank = (p: string | null) => (p && p in PLANS ? PLAN_KEYS.indexOf(p as PlanKey) : 0);
+  // Fire-and-forget: this can run inside a webhook transaction.
+  if (from !== plan && rank(plan) > rank(from)) void track("upgrade", tenantId, { from, to: plan });
   await db.query(
     `UPDATE subscriptions SET plan = $2, credits_per_month = $3, updated_at = now() WHERE tenant_id = $1`,
     [tenantId, plan, PLANS[plan].creditsPerMonth],

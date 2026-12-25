@@ -9,6 +9,9 @@ import { ToastProvider } from "./components/Toast";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Spinner } from "./components/ui";
 import { ApiClientError } from "./lib/api";
+import { installGlobalErrorReporting } from "./lib/report-error";
+
+installGlobalErrorReporting();
 
 // Route-level code splitting: the signed-out pages stay tiny.
 const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
