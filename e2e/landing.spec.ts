@@ -79,7 +79,7 @@ test.describe("legal pages", () => {
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: "Security" })
+      .locator('a[href="/security"]')
       .click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Security" }),
