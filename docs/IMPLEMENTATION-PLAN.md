@@ -66,8 +66,11 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 
 ## Founder track (not code)
 
-- Merge PR #12; rotate the exposed OpenAI key; fix `OPENAI_API_KEY =` in `.env.local`.
-- Create new Stripe prices (Sprint 1) and update Vercel env.
+The full, current checklist lives in [FOUNDER-TODO.md](FOUNDER-TODO.md).
+
+- [x] Merge PRs #12–#15 to production.
+- [x] Create the $49 / $149 / $399 Stripe prices (botly test mode) and update Vercel env.
+- Rotate the exposed OpenAI key; fix `OPENAI_API_KEY =` in `.env.local`.
 - Domain, business email, SPF / DKIM / DMARC, Postmark custom return-path.
 - Register the company, bank account, legal pages review.
 - Demo video, one-pager, Calendly, CRM; start 3 hours/day outreach.
