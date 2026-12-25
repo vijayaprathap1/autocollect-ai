@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { runHousekeeping } from "./housekeeping.js";
 import { runActivation } from "./activation.js";
+import { runFirmJobs } from "./firm.js";
 import { enqueueJob, ensureSchedule, registerJob } from "./job-queue.js";
 import { increment } from "./observability.js";
 import { runDunningDetailed } from "../modules/workflows/engine.js";
@@ -50,6 +51,11 @@ export function registerPlatformJobs(): void {
   registerJob("activation", async () => {
     await runActivation();
   });
+
+  // Firm-covered client credits and the monthly client report (both claimed per month).
+  registerJob("firm", async () => {
+    await runFirmJobs();
+  });
 }
 
 /** Install the recurring schedules the worker drains. Idempotent. */
@@ -62,11 +68,12 @@ export async function ensurePlatformSchedules(): Promise<void> {
   await ensureSchedule("promise-reconcile", 15 * 60);
   await ensureSchedule("risk-refresh", 15 * 60);
   await ensureSchedule("activation", 3600);
+  await ensureSchedule("firm", 3600);
 }
 
 /** Used by the HTTP cron endpoint so an external poke goes through the same queue. */
 export async function enqueuePlatformJob(
-  name: "dunning" | "qbo-sync" | "stripe-backfill" | "housekeeping" | "promise-reconcile" | "risk-refresh" | "activation",
+  name: "dunning" | "qbo-sync" | "stripe-backfill" | "housekeeping" | "promise-reconcile" | "risk-refresh" | "activation" | "firm",
 ): Promise<boolean> {
   registerPlatformJobs();
   return enqueueJob(name, {}, { singletonKey: name, maxAttempts: 3 });

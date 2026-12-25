@@ -7,7 +7,8 @@ import { hexToRgbTriple } from "@/lib/format";
 import { getNotifications, getOrganizations, logout, markNotificationRead, searchWorkspace, switchOrganization } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 
-type NavItem = { to: string; label: string; icon: IconName };
+/** `firm`: only shown to people with several workspaces or on the Firm plan. */
+type NavItem = { to: string; label: string; icon: IconName; firm?: boolean };
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   {
@@ -15,6 +16,8 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: "home" },
       { to: "/worklist", label: "Worklist", icon: "list" },
+      { to: "/firm", label: "Clients", icon: "briefcase", firm: true },
+      { to: "/reports/monthly", label: "Monthly report", icon: "trend" },
     ],
   },
   {
@@ -170,6 +173,7 @@ function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
+  const showFirm = me.user.organizationCount > 1 || me.tenant?.plan === "agency";
   const signOut = useSignOut();
   const branding = me.tenant?.branding ?? {};
   const appName = branding.appName || "AutoCollect AI";
@@ -199,7 +203,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <div key={group.label}>
             <div className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/30">{group.label}</div>
             <div className="flex flex-col gap-0.5">
-              {group.items.map((item) => (
+              {group.items.filter((item) => !item.firm || showFirm).map((item) => (
                 <NavItemLink key={item.to} item={item} onNavigate={onNavigate} />
               ))}
             </div>
@@ -461,7 +465,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const location = useLocation();
   const current = navItems.find((n) => location.pathname.startsWith(n.to));
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line/80 bg-bg/75 px-4 backdrop-blur-xl sm:px-8 lg:px-10">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line/80 bg-bg/75 px-4 backdrop-blur-xl sm:px-8 lg:px-10 print:hidden">
       <button type="button" onClick={onMenu} aria-label="Open navigation" aria-controls="mobile-navigation" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-subtle lg:hidden">
         <Icon name="menu" />
       </button>
@@ -520,11 +524,11 @@ export function Layout() {
   }, [mobileNavOpen]);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-bg print:bg-white">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] shrink-0 flex-col bg-rail lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] shrink-0 flex-col bg-rail lg:flex print:!hidden">
         <SidebarContent />
       </aside>
 
@@ -540,11 +544,11 @@ export function Layout() {
         </>
       )}
 
-      <div className="min-h-screen lg:ml-[248px]">
+      <div className="min-h-screen lg:ml-[248px] print:!ml-0">
         <TopBar onMenu={() => setMobileNavOpen(true)} />
         <main id="main">
           {needsSetup && isAdmin && (
-            <div className="mx-4 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-primary/20 bg-gradient-to-r from-primary/[0.08] via-primary/[0.04] to-transparent px-4 py-3 text-[13px] sm:mx-8 lg:mx-10">
+            <div className="mx-4 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-primary/20 print:hidden bg-gradient-to-r from-primary/[0.08] via-primary/[0.04] to-transparent px-4 py-3 text-[13px] sm:mx-8 lg:mx-10">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                 <Icon name="spark" className="h-4 w-4" />
               </span>
@@ -559,7 +563,7 @@ export function Layout() {
             </div>
           )}
           {lowCredits && !needsSetup && (
-            <div className="mx-4 mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-warning/25 bg-warning/[0.08] px-4 py-3 text-[13px] text-warning sm:mx-8 lg:mx-10">
+            <div className="mx-4 mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-warning/25 bg-warning/[0.08] print:hidden px-4 py-3 text-[13px] text-warning sm:mx-8 lg:mx-10">
               <Icon name="alert" className="h-4 w-4" />
               <span className="font-medium">
                 {me.tenant!.creditBalance === 0 ? "You're out of reminder credits — reminders are paused." : `Only ${me.tenant!.creditBalance} reminder credits left.`}

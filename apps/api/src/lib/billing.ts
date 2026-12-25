@@ -91,6 +91,41 @@ export async function setTenantPlan(db: Db, tenantId: string, plan: PlanKey): Pr
     `UPDATE subscriptions SET plan = $2, credits_per_month = $3, updated_at = now() WHERE tenant_id = $1`,
     [tenantId, plan, PLANS[plan].creditsPerMonth],
   );
+  // Joining or leaving Firm changes what the firm's linked client workspaces get.
+  if ((from === "agency") !== (plan === "agency")) await syncFirmClients(db, tenantId);
+}
+
+/** Plan a client workspace gets while its parent firm is on the Firm plan. */
+export const FIRM_CLIENT_PLAN: PlanKey = "growth";
+/** Client workspaces one Firm workspace can create and cover. */
+export const FIRM_MAX_CLIENTS = 25;
+
+/**
+ * Give a firm's linked client workspaces Growth limits while the firm is on
+ * Firm, and Starter limits otherwise. A client that pays for its own Stripe
+ * subscription is left alone. No upgrade event: the firm pays, not the client.
+ */
+export async function syncFirmClients(db: Db, parentTenantId: string): Promise<number> {
+  const parent = await tenantPlan(db, parentTenantId);
+  const target: PlanKey = parent.plan === "agency" ? FIRM_CLIENT_PLAN : "starter";
+  const p = PLANS[target];
+  const updated = await db.query<{ id: string }>(
+    `UPDATE tenants c SET plan = $2, invoice_limit = $3, seat_limit = $4, updated_at = now()
+      WHERE c.parent_tenant_id = $1 AND c.plan IS DISTINCT FROM $2
+        AND NOT EXISTS (SELECT 1 FROM subscriptions s
+                         WHERE s.tenant_id = c.id AND s.stripe_subscription_id IS NOT NULL
+                           AND s.status IN ('active', 'trialing', 'past_due'))
+      RETURNING c.id`,
+    [parentTenantId, target, p.invoiceLimit, p.seatLimit],
+  );
+  const ids = updated.rows.map((r) => r.id);
+  if (ids.length) {
+    await db.query(
+      `UPDATE subscriptions SET plan = $2, credits_per_month = $3, updated_at = now() WHERE tenant_id = ANY($1::uuid[])`,
+      [ids, target, p.creditsPerMonth],
+    );
+  }
+  return ids.length;
 }
 
 /** Throw if the tenant cannot add another member (pending invitations count too). */

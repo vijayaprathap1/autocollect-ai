@@ -43,6 +43,8 @@ const Templates = lazy(() => import("./pages/Templates").then((m) => ({ default:
 const Activity = lazy(() => import("./pages/Activity").then((m) => ({ default: m.Activity })));
 const Replies = lazy(() => import("./pages/Replies").then((m) => ({ default: m.Replies })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const Firm = lazy(() => import("./pages/Firm").then((m) => ({ default: m.Firm })));
+const MonthlyReport = lazy(() => import("./pages/MonthlyReport").then((m) => ({ default: m.MonthlyReport })));
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -121,6 +123,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/activity" element={<Page><Activity /></Page>} />
               <Route path="/replies" element={<Page><Replies /></Page>} />
               <Route path="/settings" element={<Page><Settings /></Page>} />
+              <Route path="/firm" element={<Page><Firm /></Page>} />
+              <Route path="/reports/monthly" element={<Page><MonthlyReport /></Page>} />
             </Route>
             <Route element={<AdminShell />}>
               <Route path="/admin" element={<Page><AdminConsole /></Page>} />

@@ -42,7 +42,8 @@ export async function cronRoutes(app: FastifyInstance) {
       await enqueuePlatformJob("promise-reconcile");
       await enqueuePlatformJob("risk-refresh");
       await enqueuePlatformJob("activation");
-      const jobs = await processJobs({ limit: 9 });
+      await enqueuePlatformJob("firm");
+      const jobs = await processJobs({ limit: 10 });
       return { ok: true, jobs };
     },
   });

@@ -58,6 +58,9 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 
 ## 5. Sales (the part that decides whether this works)
 
+- [ ] **Confirm the Firm deal**: $399/month covers up to 25 client workspaces, each with Growth limits. Update the Firm
+      card on the pricing page to say so once you agree ("Up to 25 client workspaces").
+
 - [ ] Demo video (2 min), one-page PDF, Calendly link, simple CRM (a spreadsheet is fine).
 - [ ] Outreach: 50 bookkeeping firms / fractional CFOs per week (US, UK, AU). Goal: **5 paying customers by day 90**
       (kill rule in the profit plan).
@@ -73,6 +76,6 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 | 1 | Pricing v2 ($49 / $149 / $399, 25-invoice free tier) | ✅ live |
 | 2 | Paid-faster tracker + 2-week guarantee | ✅ live |
 | 3 | Activation checklist, 24 h / 72 h nudges, PostHog, Sentry | ✅ live (keys pending, see §4) |
-| 4 | **Firm features**: multi-client dashboard, monthly "we collected $X for you" report, bulk client workspace creation | ⏳ next |
-| 5 | **Xero integration**: OAuth, invoice/contact sync, payment write-back, Xero App Store listing | ⏳ |
+| 4 | **Firm features**: Clients page, monthly "we collected $X for you" report + email, bulk client workspaces (25 per firm, Growth limits) | ✅ built (PR pending) |
+| 5 | **Xero integration**: OAuth, invoice/contact sync, payment write-back, Xero App Store listing | ⏳ next |
 | 6 | **Trust**: `/security` page, `/dpa` page, status page link, marketplace listing assets | ⏳ |
