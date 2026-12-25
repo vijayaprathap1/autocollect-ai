@@ -20,6 +20,14 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
+const XERO_ERRORS: Record<string, string> = {
+  already_connected: "That Xero organisation is already connected to another AutoCollect workspace. Disconnect it there first.",
+  no_organisation: "No Xero organisation was authorised. Try again and choose an organisation on the Xero screen.",
+  signed_out: "Your session ended before Xero finished. Sign in and connect again.",
+  expired: "The Xero connection took too long. Please try again.",
+  cancelled: "Xero connection was cancelled.",
+};
+
 const STRIPE_ERRORS: Record<string, string> = {
   cancelled: "Stripe connection was cancelled.",
   account_in_use: "That Stripe account is already connected to another AutoCollect workspace.",
@@ -33,11 +41,12 @@ function ReturnBanners() {
   const [params, setParams] = useSearchParams();
   const stripe = params.get("stripe");
   const qbo = params.get("qbo");
+  const xero = params.get("xero");
   const billing = params.get("billing");
-  if (!stripe && !qbo && !billing) return null;
+  if (!stripe && !qbo && !xero && !billing) return null;
   const dismiss = () => {
     const next = new URLSearchParams(params);
-    ["stripe", "qbo", "billing", "reason", "imported", "failed", "importing", "plan"].forEach((k) => next.delete(k));
+    ["stripe", "qbo", "xero", "orgs", "billing", "reason", "imported", "failed", "importing", "plan"].forEach((k) => next.delete(k));
     setParams(next, { replace: true });
   };
   const imported = params.get("imported");
@@ -55,6 +64,13 @@ function ReturnBanners() {
       {stripe === "error" && <Alert>{STRIPE_ERRORS[params.get("reason") ?? ""] ?? "Stripe connection wasn't completed. Please try again."}</Alert>}
       {qbo === "connected" && <Alert tone="success">QuickBooks connected. Invoices sync every 15 minutes, or click “Sync now”.</Alert>}
       {qbo === "error" && <Alert>QuickBooks connection wasn't completed. Please try again.</Alert>}
+      {xero === "connected" && (
+        <Alert tone="success">
+          Xero connected. Invoices sync every 15 minutes, or click “Sync now”.
+          {params.get("orgs") === "multiple" ? " You authorised several organisations; this workspace uses the first one. Connect the others from their own workspaces." : ""}
+        </Alert>
+      )}
+      {xero === "error" && <Alert>{XERO_ERRORS[params.get("reason") ?? ""] ?? "Xero connection wasn't completed. Please try again."}</Alert>}
       {billing === "success" && <Alert tone="success">Thanks! Your plan is active — new credits are available now.</Alert>}
       {billing === "cancelled" && <Alert tone="info">Checkout cancelled. Your plan hasn't changed.</Alert>}
       {billing === "error" && <Alert>Checkout couldn't be completed. Your plan hasn't changed.</Alert>}

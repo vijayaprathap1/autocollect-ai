@@ -478,14 +478,14 @@ export async function enterpriseRoutes(app: FastifyInstance) {
       .parse(req.query ?? {});
     const like = q.q ? `%${q.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null;
     const rows = await req.db.query(
-      `SELECT i.external_id, c.name AS customer,
+      `SELECT COALESCE(i.display_number, i.external_id) AS external_id, c.name AS customer,
               to_char(i.amount_due / 100.0, 'FM999999990.00') AS amount,
               i.currency, i.status, i.due_date::text AS due_date, i.source
          FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
         WHERE i.tenant_id = $1
           AND ($2::text IS NULL OR i.status = $2)
           AND ($3::text IS NULL OR i.source = $3)
-          AND ($4::text IS NULL OR c.name ILIKE $4 ESCAPE '\\' OR c.email ILIKE $4 ESCAPE '\\' OR i.external_id ILIKE $4 ESCAPE '\\')
+          AND ($4::text IS NULL OR c.name ILIKE $4 ESCAPE '\\' OR c.email ILIKE $4 ESCAPE '\\' OR COALESCE(i.display_number, i.external_id) ILIKE $4 ESCAPE '\\')
         ORDER BY i.due_date NULLS LAST LIMIT 5000`,
       [req.user.tenantId, q.status && q.status !== "all" ? q.status : null, q.source && q.source !== "all" ? q.source : null, like],
     );

@@ -83,7 +83,7 @@ const HOUR = 3_600_000;
 const INVOICE_SELECT = `
   SELECT i.id, i.tenant_id, i.amount_due, i.currency, i.due_date, i.payment_link,
          COALESCE(i.due_date, i.issue_date, i.created_at::date)::text AS anchor_date,
-         i.external_id, i.next_step_index, i.next_step_due_at, i.snoozed_until, i.workflow_id,
+         COALESCE(i.display_number, i.external_id) AS external_id, i.next_step_index, i.next_step_due_at, i.snoozed_until, i.workflow_id,
          c.id AS customer_id, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
          c.sms_opt_out AS customer_sms_opt_out, c.segment AS customer_segment, COALESCE(c.risk_score, 0) AS customer_risk,
          c.credit_status AS customer_credit_status,

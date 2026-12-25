@@ -6,6 +6,7 @@ import { enqueueJob, ensureSchedule, registerJob } from "./job-queue.js";
 import { increment } from "./observability.js";
 import { runDunningDetailed } from "../modules/workflows/engine.js";
 import { syncAllQuickBooks } from "../modules/integrations/qbo.sync.service.js";
+import { syncAllXero } from "../modules/integrations/xero.sync.service.js";
 import { resumeStripeBackfills } from "../modules/integrations/stripe.controller.js";
 import { reconcilePromises, refreshRiskScores } from "./collections.js";
 
@@ -30,6 +31,10 @@ export function registerPlatformJobs(): void {
 
   registerJob("qbo-sync", async () => {
     await syncAllQuickBooks();
+  });
+
+  registerJob("xero-sync", async () => {
+    await syncAllXero();
   });
 
   registerJob("stripe-backfill", async () => {
@@ -63,6 +68,7 @@ export async function ensurePlatformSchedules(): Promise<void> {
   registerPlatformJobs();
   await ensureSchedule("dunning", Math.max(30, Math.round(config.dunningScanIntervalMs / 1000)));
   await ensureSchedule("qbo-sync", Math.max(60, Math.round(config.qboSyncIntervalMs / 1000)));
+  await ensureSchedule("xero-sync", Math.max(60, Math.round(config.qboSyncIntervalMs / 1000)));
   await ensureSchedule("stripe-backfill", 120);
   await ensureSchedule("housekeeping", 6 * 3600);
   await ensureSchedule("promise-reconcile", 15 * 60);
@@ -73,7 +79,7 @@ export async function ensurePlatformSchedules(): Promise<void> {
 
 /** Used by the HTTP cron endpoint so an external poke goes through the same queue. */
 export async function enqueuePlatformJob(
-  name: "dunning" | "qbo-sync" | "stripe-backfill" | "housekeeping" | "promise-reconcile" | "risk-refresh" | "activation" | "firm",
+  name: "dunning" | "qbo-sync" | "xero-sync" | "stripe-backfill" | "housekeeping" | "promise-reconcile" | "risk-refresh" | "activation" | "firm",
 ): Promise<boolean> {
   registerPlatformJobs();
   return enqueueJob(name, {}, { singletonKey: name, maxAttempts: 3 });

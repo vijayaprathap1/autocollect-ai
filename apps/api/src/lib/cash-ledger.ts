@@ -5,7 +5,7 @@ import { deactivateStripePaymentLinks } from "./pay-link.js";
 export type PaymentInput = {
   tenantId: string;
   customerId: string | null;
-  source: "stripe" | "qbo" | "csv" | "manual";
+  source: "stripe" | "qbo" | "csv" | "manual" | "xero";
   externalId: string;
   amount: number;
   currency: string;

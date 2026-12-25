@@ -48,6 +48,14 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 - [ ] Postmark: verify the sending domain, add **SPF, DKIM, DMARC** and a custom return-path. Reminders from a
       `vercel.app` address land in spam.
 
+## 3b. Xero (needed for UK / AU / NZ firms)
+
+- [ ] Create the Xero app and set `XERO_CLIENT_ID` / `XERO_CLIENT_SECRET` in Vercel (GO-LIVE → Phase 10 → Xero), then
+      test with the Xero Demo Company.
+- [ ] Optional: Xero webhooks → `XERO_WEBHOOK_KEY` (near-instant updates instead of every 15 minutes).
+- [ ] Before the 25th connected organisation: apply for **Xero App Store** certification (listing copy, screenshots, demo
+      video, security self-assessment, support/privacy URLs). Takes a few weeks — start once the first UK/AU firm signs.
+
 ## 4. Monitoring and analytics (optional, free tiers)
 
 - [ ] **Sentry**: sentry.io → Node.js project → copy DSN → `SENTRY_DSN` in Vercel → redeploy.
@@ -76,6 +84,6 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 | 1 | Pricing v2 ($49 / $149 / $399, 25-invoice free tier) | ✅ live |
 | 2 | Paid-faster tracker + 2-week guarantee | ✅ live |
 | 3 | Activation checklist, 24 h / 72 h nudges, PostHog, Sentry | ✅ live (keys pending, see §4) |
-| 4 | **Firm features**: Clients page, monthly "we collected $X for you" report + email, bulk client workspaces (25 per firm, Growth limits) | ✅ built (PR pending) |
-| 5 | **Xero integration**: OAuth, invoice/contact sync, payment write-back, Xero App Store listing | ⏳ next |
+| 4 | **Firm features**: Clients page, monthly "we collected $X for you" report + email, bulk client workspaces (25 per firm, Growth limits) | ✅ live |
+| 5 | **Xero integration**: OAuth, invoice/contact/payment sync, payment write-back, webhooks | ✅ built (PR pending; needs Xero app keys) |
 | 6 | **Trust**: `/security` page, `/dpa` page, status page link, marketplace listing assets | ⏳ |

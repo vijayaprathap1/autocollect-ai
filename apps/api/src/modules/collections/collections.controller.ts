@@ -127,21 +127,21 @@ export async function collectionRoutes(app: FastifyInstance) {
       [id, tenantId],
     );
     const invoices = await req.db.query(
-      `SELECT id, external_id, amount_due, currency, status, issue_date::text AS issue_date, due_date::text AS due_date,
+      `SELECT id, COALESCE(display_number, external_id) AS external_id, amount_due, currency, status, issue_date::text AS issue_date, due_date::text AS due_date,
               payment_link, payment_link_status, source
          FROM invoices WHERE customer_id = $1 AND tenant_id = $2
         ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, due_date NULLS LAST`,
       [id, tenantId],
     );
     const messages = await req.db.query(
-      `SELECT m.id, m.channel, m.status, m.sent_at, m.step_index, i.external_id
+      `SELECT m.id, m.channel, m.status, m.sent_at, m.step_index, COALESCE(i.display_number, i.external_id) AS external_id
          FROM messages m JOIN invoices i ON i.id = m.invoice_id
         WHERE i.customer_id = $1 AND m.tenant_id = $2
         ORDER BY m.created_at DESC LIMIT 50`,
       [id, tenantId],
     );
     const replies = await req.db.query(
-      `SELECT r.id, r.classification, r.content, r.promise_date::text AS promise_date, r.created_at, i.external_id
+      `SELECT r.id, r.classification, r.content, r.promise_date::text AS promise_date, r.created_at, COALESCE(i.display_number, i.external_id) AS external_id
          FROM replies r JOIN invoices i ON i.id = r.invoice_id
         WHERE i.customer_id = $1 AND r.tenant_id = $2
         ORDER BY r.created_at DESC LIMIT 50`,
@@ -163,7 +163,7 @@ export async function collectionRoutes(app: FastifyInstance) {
       [id, tenantId],
     );
     const payments = await req.db.query(
-      `SELECT a.id, p.external_id, a.amount, p.currency, p.source, i.external_id AS invoice_external_id, a.created_at
+      `SELECT a.id, p.external_id, a.amount, p.currency, p.source, COALESCE(i.display_number, i.external_id) AS invoice_external_id, a.created_at
          FROM cash_applications a
          JOIN payments p ON p.id = a.payment_id AND p.tenant_id = a.tenant_id
          LEFT JOIN invoices i ON i.id = a.invoice_id
@@ -285,7 +285,7 @@ export async function collectionRoutes(app: FastifyInstance) {
     const status = z.object({ status: disputeStatus.optional() }).parse(req.query ?? {}).status ?? null;
     const rows = await req.db.query(
       `SELECT d.id, d.invoice_id, d.customer_id, d.reason_code, d.status, d.summary, d.owner_user_id,
-              d.opened_at, d.resolved_at, c.name AS customer_name, i.external_id, i.amount_due, i.currency
+              d.opened_at, d.resolved_at, c.name AS customer_name, COALESCE(i.display_number, i.external_id) AS external_id, i.amount_due, i.currency
          FROM disputes d
          LEFT JOIN customers c ON c.id = d.customer_id
          LEFT JOIN invoices i ON i.id = d.invoice_id
@@ -329,7 +329,7 @@ export async function collectionRoutes(app: FastifyInstance) {
   app.get("/disputes/:id", async (req) => {
     const id = assertUuid((req.params as { id: string }).id, "Dispute");
     const row = await req.db.query(
-      `SELECT d.*, c.name AS customer_name, i.external_id, i.amount_due, i.currency
+      `SELECT d.*, c.name AS customer_name, COALESCE(i.display_number, i.external_id) AS external_id, i.amount_due, i.currency
          FROM disputes d
          LEFT JOIN customers c ON c.id = d.customer_id
          LEFT JOIN invoices i ON i.id = d.invoice_id
@@ -399,7 +399,7 @@ export async function collectionRoutes(app: FastifyInstance) {
     const status = z.object({ status: promiseStatus.optional() }).parse(req.query ?? {}).status ?? null;
     const rows = await req.db.query(
       `SELECT p.id, p.invoice_id, p.customer_id, p.amount, p.currency, p.promise_date::text AS promise_date,
-              p.status, p.kept_at, p.broken_at, p.owner_user_id, c.name AS customer_name, i.external_id
+              p.status, p.kept_at, p.broken_at, p.owner_user_id, c.name AS customer_name, COALESCE(i.display_number, i.external_id) AS external_id
          FROM promises p
          LEFT JOIN customers c ON c.id = p.customer_id
          LEFT JOIN invoices i ON i.id = p.invoice_id

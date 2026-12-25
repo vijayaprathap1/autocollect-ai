@@ -54,11 +54,15 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 - [x] **Monthly email** on the 1st (`firm` job, hourly on the worker / daily via cron), claimed per workspace and month so it never repeats; skipped for empty months. Recipients default to verified owners/admins, or up to 10 addresses set on the report page (e.g. the client's AP contact). Branded with the firm's name for client workspaces.
 - Pricing decision to confirm: Firm = $399 covering up to 25 client workspaces at Growth limits. Change `FIRM_MAX_CLIENTS` / `FIRM_CLIENT_PLAN` in `apps/api/src/lib/billing.ts` and the pricing copy if you want a different deal.
 
-## Sprint 5 — Xero integration ⏳
+## Sprint 5 — Xero integration ✅
 
-- OAuth 2.0 connect, invoice + contact sync, payment write-back, modelled on the QuickBooks module.
-- Job-queue sync job; webhook support if available.
-- Marketplace listing requirements (Xero App Store).
+- [x] **OAuth 2.0 connect** (`/integrations/xero/connect|callback`) with Xero's granular scopes; tokens encrypted; the rotating refresh token is refreshed under a row lock so two syncs never spend it twice. One Xero organisation per workspace (a second workspace is refused).
+- [x] **Sync** (`xero-sync` job every 15 min, also via `/cron/dunning`, plus "Sync now"): sales invoices (AUTHORISED / PAID / VOIDED; drafts skipped), contacts (emails looked up when the invoice omits them), customer payments into the cash ledger. Incremental via `If-Modified-Since`; 429s stop the run and retry next cycle.
+- [x] **Payment write-back**: when a Xero invoice is paid through an AutoCollect pay link, a `xero_writebacks` row is queued and the sync records the payment in Xero, in the bank account chosen in Settings (off by default; up to 5 attempts; turning it on retries skipped ones). Payments we wrote are not imported back.
+- [x] **Webhooks** (`/integrations/xero/webhook`, HMAC-verified, 401 on a bad signature as Xero requires): flag the connection and queue a sync.
+- [x] Invoice numbers: new `invoices.display_number` (Xero's INV-0001) is shown in reminders, replies, activity and lists instead of the provider id.
+- [x] Fix found on the way: "collected" in the Clients page and monthly report now counts applied cash (paid invoices end with `amount_due` 0 after cash application).
+- Founder: register the Xero app and set `XERO_CLIENT_ID` / `XERO_CLIENT_SECRET` (GO-LIVE → Phase 10 → Xero). App Store certification is needed beyond 25 connected organisations.
 
 ## Sprint 6 — Trust and listings ⏳
 

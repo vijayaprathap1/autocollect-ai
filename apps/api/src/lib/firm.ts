@@ -124,6 +124,12 @@ export function parseClientCsv(text: string, max: number): CsvParseResult {
   return { rows, errors };
 }
 
+/**
+ * What a paid invoice brought in. Applying cash reduces amount_due (to 0 when
+ * fully paid), so the applied cash is counted too; whichever is larger wins.
+ */
+const PAID_AMOUNT_I = `GREATEST(i.amount_due, COALESCE((SELECT SUM(ca.amount) FROM cash_applications ca WHERE ca.invoice_id = i.id AND ca.tenant_id = i.tenant_id), 0))`;
+
 // ─── Firm overview ─────────────────────────────────────────────────────────
 
 export type FirmWorkspace = {
@@ -177,7 +183,7 @@ export async function loadFirmOverview(
          SELECT COALESCE(SUM(i.amount_due) FILTER (WHERE i.status = 'open'), 0)::bigint::text AS outstanding,
                 COALESCE(SUM(i.amount_due) FILTER (WHERE i.status = 'open' AND i.due_date < CURRENT_DATE), 0)::bigint::text AS overdue,
                 count(*) FILTER (WHERE i.status = 'open' AND i.due_date < CURRENT_DATE)::int AS overdue_count,
-                COALESCE(SUM(i.amount_due) FILTER (WHERE i.status = 'paid' AND i.paid_at >= date_trunc('month', now())), 0)::bigint::text AS collected,
+                COALESCE(SUM(${PAID_AMOUNT_I}) FILTER (WHERE i.status = 'paid' AND i.paid_at >= date_trunc('month', now())), 0)::bigint::text AS collected,
                 (AVG(i.paid_at::date - i.issue_date) FILTER (
                    WHERE i.status = 'paid' AND i.paid_while_tracked AND i.issue_date IS NOT NULL
                      AND i.paid_at::date >= i.issue_date AND i.paid_at >= now() - ($2::int * interval '1 day')
@@ -265,11 +271,11 @@ export async function buildMonthlyReport(
     tracked: string;
     dtp: string | null;
   }>(
-    `SELECT COALESCE(SUM(amount_due), 0)::bigint::text AS collected, count(*)::int AS count,
-            COALESCE(SUM(amount_due) FILTER (WHERE paid_while_tracked), 0)::bigint::text AS tracked,
-            (AVG(paid_at::date - issue_date) FILTER (WHERE issue_date IS NOT NULL AND paid_at::date >= issue_date))::numeric(10,1)::text AS dtp
-       FROM invoices
-      WHERE tenant_id = $1 AND status = 'paid' AND paid_at >= $2::date AND paid_at < $3::date`,
+    `SELECT COALESCE(SUM(${PAID_AMOUNT_I}), 0)::bigint::text AS collected, count(*)::int AS count,
+            COALESCE(SUM(${PAID_AMOUNT_I}) FILTER (WHERE i.paid_while_tracked), 0)::bigint::text AS tracked,
+            (AVG(i.paid_at::date - i.issue_date) FILTER (WHERE i.issue_date IS NOT NULL AND i.paid_at::date >= i.issue_date))::numeric(10,1)::text AS dtp
+       FROM invoices i
+      WHERE i.tenant_id = $1 AND i.status = 'paid' AND i.paid_at >= $2::date AND i.paid_at < $3::date`,
     [tenantId, month.start, month.end],
   );
   const prev = monthBounds(new Date(`${month.start}T00:00:00Z`), -1);

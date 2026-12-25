@@ -7,6 +7,7 @@ import { Alert } from "@/components/auth";
 import { useToast } from "@/components/Toast";
 import { getIntegrations, importCsv, qboConnect, qboDisconnect, qboSync, stripeConnect, stripeDisconnect, type CsvImportResult } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { XeroCard } from "./XeroCard";
 
 function CsvCard() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +92,7 @@ export function IntegrationsTab() {
 
   const stripe = data?.integrations.find((i) => i.source === "stripe" && i.status === "active");
   const qbo = data?.integrations.find((i) => i.source === "qbo");
+  const xero = data?.integrations.find((i) => i.source === "xero");
 
   async function redirect(key: string, fn: () => Promise<{ url: string }>) {
     setBusy(key);
@@ -202,6 +204,8 @@ export function IntegrationsTab() {
           </div>
         </div>
       </Card>
+
+      <XeroCard xero={xero} busy={busy} setBusy={setBusy} />
 
       <Card>
         <CsvCard />

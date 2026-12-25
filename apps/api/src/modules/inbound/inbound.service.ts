@@ -55,7 +55,7 @@ export type InboundResult = {
 
 async function notifyTeam(tenantId: string, invoiceId: string, classification: string, excerpt: string, fromName: string | null) {
   const t = await servicePool.query<{ name: string; reply_notifications: boolean; external_id: string | null; customer_name: string | null }>(
-    `SELECT t.name, t.reply_notifications, i.external_id, c.name AS customer_name
+    `SELECT t.name, t.reply_notifications, COALESCE(i.display_number, i.external_id) AS external_id, c.name AS customer_name
        FROM tenants t JOIN invoices i ON i.tenant_id = t.id LEFT JOIN customers c ON c.id = i.customer_id
       WHERE t.id = $1 AND i.id = $2`,
     [tenantId, invoiceId],
@@ -126,7 +126,7 @@ export async function processInboundEmail(payload: PostmarkInboundPayload): Prom
 
     const invCtx = await servicePool.query<{
       amount_due: number; currency: string; due_date: string | null; payment_link: string | null; external_id: string | null;
-    }>(`SELECT amount_due, currency, due_date::text AS due_date, payment_link, external_id FROM invoices WHERE id = $1`, [resolved.invoice_id]);
+    }>(`SELECT amount_due, currency, due_date::text AS due_date, payment_link, COALESCE(display_number, external_id) AS external_id FROM invoices WHERE id = $1`, [resolved.invoice_id]);
     const inv = invCtx.rows[0];
 
     const suggestion = await suggestReply({
