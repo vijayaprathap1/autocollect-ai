@@ -157,7 +157,7 @@ const FAQS = [
   },
   {
     q: "How is my data protected?",
-    a: "Each workspace is isolated at the database level with Postgres row-level security, passwords are hashed with argon2id, and integration tokens are encrypted at rest. Sessions are server-side, so you can see and revoke them per device. Data is stored in the United States; the Privacy Policy lists every provider involved.",
+    a: "Each workspace is isolated at the database level with Postgres row-level security, passwords are hashed with argon2id, and integration tokens are encrypted at rest. Sessions are server-side, so you can see and revoke them per device. Data is stored in Seoul, South Korea; the Security page and Privacy Policy list every provider involved.",
   },
 ];
 

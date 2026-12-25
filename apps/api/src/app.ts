@@ -322,6 +322,10 @@ export function buildApp() {
         res.header("cache-control", /[\\/]assets[\\/]/.test(path) ? "public, max-age=31536000, immutable" : "no-cache");
       },
     });
+    // The static plugin skips dot-folders, so serve the one public file there explicitly.
+    app.get("/.well-known/security.txt", { config: { public: true } }, (_req, reply) =>
+      reply.header("content-type", "text/plain; charset=utf-8").header("cache-control", "public, max-age=3600").sendFile(".well-known/security.txt", { dotfiles: "allow" }),
+    );
   }
 
   app.setNotFoundHandler((req, reply) => {

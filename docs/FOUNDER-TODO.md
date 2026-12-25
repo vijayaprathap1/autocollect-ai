@@ -48,6 +48,16 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 - [ ] Postmark: verify the sending domain, add **SPF, DKIM, DMARC** and a custom return-path. Reminders from a
       `vercel.app` address land in spam.
 
+## 3a. Trust pages (before marketplace listings or larger customers)
+
+- [ ] **Confirm the data location.** The site now says data is stored in **South Korea (Seoul)**, matching `vercel.json`
+      (`icn1`, "next to the database"). Check Neon → project → region. If it is different, change `DATA_LOCATION` in
+      `apps/web/src/pages/Legal.tsx` and `regions` in `vercel.json`.
+- [ ] Have a lawyer review `/dpa` (and `/terms`, `/privacy`) before relying on them with EU/UK customers.
+- [ ] Status page: create a free one (Better Stack or UptimeRobot) monitoring `/api/health`, then set `VITE_STATUS_URL`
+      in Vercel (Production) and redeploy. A **Status** link appears in the footer.
+- [ ] Marketplace submissions: copy, screenshots and certification answers are in [LISTINGS.md](LISTINGS.md).
+
 ## 3b. Xero (needed for UK / AU / NZ firms)
 
 - [ ] Create the Xero app and set `XERO_CLIENT_ID` / `XERO_CLIENT_SECRET` in Vercel (GO-LIVE → Phase 10 → Xero), then
@@ -86,4 +96,4 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 | 3 | Activation checklist, 24 h / 72 h nudges, PostHog, Sentry | ✅ live (keys pending, see §4) |
 | 4 | **Firm features**: Clients page, monthly "we collected $X for you" report + email, bulk client workspaces (25 per firm, Growth limits) | ✅ live |
 | 5 | **Xero integration**: OAuth, invoice/contact/payment sync, payment write-back, webhooks | ✅ built (PR pending; needs Xero app keys) |
-| 6 | **Trust**: `/security` page, `/dpa` page, status page link, marketplace listing assets | ⏳ |
+| 6 | **Trust**: `/security` page, `/dpa` page, security.txt, status page link, marketplace listing copy | ✅ built (PR pending) |

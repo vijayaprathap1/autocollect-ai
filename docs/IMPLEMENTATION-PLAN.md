@@ -64,12 +64,14 @@ Goal: every workspace can show "you get paid X days faster than before AutoColle
 - [x] Fix found on the way: "collected" in the Clients page and monthly report now counts applied cash (paid invoices end with `amount_due` 0 after cash application).
 - Founder: register the Xero app and set `XERO_CLIENT_ID` / `XERO_CLIENT_SECRET` (GO-LIVE → Phase 10 → Xero). App Store certification is needed beyond 25 connected organisations.
 
-## Sprint 6 — Trust and listings ⏳
+## Sprint 6 — Trust and listings ✅
 
-- Public `/security` page (encryption, Postgres RLS isolation, data location, AI provider does not train on data).
-- `/dpa` page (founder supplies reviewed legal text).
-- Status page link in the footer.
-- QuickBooks / Xero / Stripe marketplace listing assets.
+- [x] Public `/security` page: RLS isolation, encryption, 2FA, OAuth and webhooks, AI (no training), data location, audit trail, export and deletion, vulnerability reporting. Every claim was checked against the code.
+- [x] `/dpa` page: a GDPR Art. 28 DPA, part of the Terms, with SCCs and UK addendum by reference, a 14-day sub-processor notice, breach notice within 72h where feasible, and 30-day deletion. **The founder should have it reviewed by a lawyer.**
+- [x] `/.well-known/security.txt` (also served in single-container mode).
+- [x] Footer links Security and DPA. An optional **Status** link appears when `VITE_STATUS_URL` is set at build time.
+- [x] Privacy Policy corrected: data location is South Korea (Seoul), not the US; added the Xero, Anthropic, Upstash, Sentry and PostHog sub-processors and a server-side analytics note. One `DATA_LOCATION` constant feeds every page.
+- [x] Marketplace listing copy, screenshot shot list, and Xero / Intuit certification answers in [LISTINGS.md](LISTINGS.md).
 
 ## Founder track (not code)
 
