@@ -498,6 +498,16 @@ export type ActivityResponse = {
 };
 
 export const getActivity = () => api.get<ActivityResponse>("/activity");
+export type SecurityEventDto = {
+  id: string;
+  actor: string | null;
+  action: string;
+  method: string | null;
+  ip: string | null;
+  device: string | null;
+  createdAt: string;
+};
+export const getSecurityLog = () => api.get<{ events: SecurityEventDto[] }>("/activity/security");
 
 export type ReplyInboxItem = {
   id: string;

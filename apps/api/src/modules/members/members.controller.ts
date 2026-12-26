@@ -308,6 +308,7 @@ export async function membersRoutes(app: FastifyInstance) {
         ip: req.ip,
         userAgent: req.headers["user-agent"],
         tenantId: inv.tenant_id,
+        method: "invite",
       });
       return { token, tenantId: inv.tenant_id };
     });

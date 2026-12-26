@@ -1,3 +1,4 @@
+import { auditUserEvent, type SignInMethod } from "./security-audit.js";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { randomBytes, createHash } from "node:crypto";
 import argon2 from "argon2";
@@ -120,7 +121,7 @@ export function extractCookieToken(req: FastifyRequest): string | undefined {
 export async function createSession(
   client: Queryable,
   userId: string,
-  opts: { ip?: string; userAgent?: string; sessionType?: "tenant" | "admin"; tenantId?: string | null } = {},
+  opts: { ip?: string; userAgent?: string; sessionType?: "tenant" | "admin"; tenantId?: string | null; method?: SignInMethod } = {},
 ): Promise<string> {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + config.sessionTtlHours * 3600_000);
@@ -137,6 +138,8 @@ export async function createSession(
       opts.tenantId ?? null,
     ],
   );
+  // Every sign-in path creates a session here, so this is the one place sign-ins are audited.
+  await auditUserEvent(client, userId, "sign_in", { ip: opts.ip, userAgent: opts.userAgent }, { method: opts.method ?? "password" });
   return token;
 }
 

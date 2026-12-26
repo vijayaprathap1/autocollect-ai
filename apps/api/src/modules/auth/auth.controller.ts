@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { auditUserEvent, type SignInMethod } from "../../lib/security-audit.js";
 import { config, isDevLike } from "../../config.js";
 import { servicePool, withServiceTransaction } from "../../lib/db.js";
 import {
@@ -66,13 +67,14 @@ async function startSession(
   req: FastifyRequest,
   reply: FastifyReply,
   userId: string,
-  opts: { sessionType?: "tenant" | "admin"; tenantId?: string | null; persistent?: boolean } = {},
+  opts: { sessionType?: "tenant" | "admin"; tenantId?: string | null; persistent?: boolean; method?: SignInMethod } = {},
 ): Promise<void> {
   const token = await createSession(servicePool, userId, {
     ip: req.ip,
     userAgent: req.headers["user-agent"],
     sessionType: opts.sessionType ?? "tenant",
     tenantId: opts.tenantId ?? null,
+    method: opts.method,
   });
   if (opts.persistent === false) {
     await servicePool.query(`UPDATE sessions SET expires_at = now() + interval '12 hours' WHERE token_hash = $1`, [
@@ -81,6 +83,8 @@ async function startSession(
   }
   setSessionCookie(reply, token, opts.persistent !== false);
 }
+
+const clientInfo = (req: FastifyRequest) => ({ ip: req.ip, userAgent: req.headers["user-agent"] });
 
 const AUTH_LIMIT = { max: 10, timeWindow: "1 minute" };
 const STRICT_LIMIT = { max: 5, timeWindow: "1 minute" };
@@ -95,7 +99,7 @@ const credentialsSchema = z.object({
  * Shared password check with lockout + timing equalisation. Returns the user
  * only when the password is correct; every failure looks identical.
  */
-async function checkCredentials(email: string, password: string): Promise<UserRecord> {
+async function checkCredentials(email: string, password: string, req: FastifyRequest): Promise<UserRecord> {
   const user = await findUserByEmail(servicePool, email);
   if (user && isLocked(user)) {
     // Still spend the hashing time so lock state can't be probed by timing.
@@ -104,7 +108,10 @@ async function checkCredentials(email: string, password: string): Promise<UserRe
   }
   const ok = await verifyPassword(user?.password_hash ?? null, password);
   if (!user || !ok) {
-    if (user) await recordLoginFailure(user.id);
+    if (user) {
+      await recordLoginFailure(user.id);
+      await auditUserEvent(servicePool, user.id, "sign_in_failed", clientInfo(req)).catch(() => {});
+    }
     throw unauthorized("Incorrect email or password", "INVALID_CREDENTIALS");
   }
   return user;
@@ -226,7 +233,7 @@ export async function authRoutes(app: FastifyInstance) {
 
     let signedIn = false;
     if (user.status === "active" && !user.is_super_admin && (await resolveUserMembership(servicePool, user.id))) {
-      await startSession(req, reply, user.id);
+      await startSession(req, reply, user.id, { method: "email_link" });
       await recordLoginSuccess(user.id);
       signedIn = true;
     }
@@ -236,7 +243,7 @@ export async function authRoutes(app: FastifyInstance) {
   // ─── POST /auth/login ────────────────────────────────────────────────
   app.post("/auth/login", { config: { public: true, rateLimit: AUTH_LIMIT } }, async (req, reply) => {
     const { email, password, rememberMe } = credentialsSchema.parse(req.body ?? {});
-    const user = await checkCredentials(email, password);
+    const user = await checkCredentials(email, password, req);
 
     // The password is proven correct, so it's safe to be specific from here on.
     if (user.is_super_admin) throw new ApiError(403, "ADMIN_LOGIN_REQUIRED", "Use the platform admin sign-in page.");
@@ -277,7 +284,7 @@ export async function authRoutes(app: FastifyInstance) {
   // Platform administrators use a separate portal and session audience.
   app.post("/auth/admin/login", { config: { public: true, rateLimit: STRICT_LIMIT } }, async (req, reply) => {
     const { email, password } = credentialsSchema.parse(req.body ?? {});
-    const user = await checkCredentials(email, password);
+    const user = await checkCredentials(email, password, req);
     if (!user.is_super_admin || user.status !== "active") {
       throw unauthorized("Incorrect email or password", "INVALID_CREDENTIALS");
     }
@@ -344,6 +351,7 @@ export async function authRoutes(app: FastifyInstance) {
       );
       await client.query(`DELETE FROM sessions WHERE user_id = $1`, [id]);
       await client.query(`DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL`, [id]);
+      await auditUserEvent(client, id, "password_reset", clientInfo(req));
       return id;
     });
     if (!userId) {
@@ -371,6 +379,7 @@ export async function authRoutes(app: FastifyInstance) {
       [await hashPassword(body.newPassword), user.id],
     );
     const revoked = await revokeUserSessions(user.id, req.user.sessionHash);
+    await auditUserEvent(servicePool, user.id, "password_changed", clientInfo(req), { other_sessions_signed_out: revoked });
     await sendAccountEmail(req, user.email, passwordChangedEmail(user.display_name || user.email, webUrl("/forgot-password")), "password-changed");
     return { ok: true, message: "Password changed", otherSessionsSignedOut: revoked };
   });
@@ -413,11 +422,13 @@ export async function authRoutes(app: FastifyInstance) {
       [id, req.user.userId, req.user.sessionHash],
     );
     if (!res.rowCount) throw notFound("Session not found (use sign out for this device)");
+    await auditUserEvent(servicePool, req.user.userId, "session_revoked", clientInfo(req));
     return { ok: true };
   });
 
   app.post("/auth/sessions/revoke-others", { config: { allowNoTenant: true } }, async (req) => {
     const revoked = await revokeUserSessions(req.user.userId, req.user.sessionHash);
+    if (revoked) await auditUserEvent(servicePool, req.user.userId, "other_sessions_revoked", clientInfo(req), { sessions: revoked });
     return { ok: true, revoked };
   });
 
@@ -474,7 +485,7 @@ export async function authRoutes(app: FastifyInstance) {
       const org = await withServiceTransaction((client) => provisionUserAndTenant(client, user!.id, `${email.split("@")[0]}'s workspace`, email));
       membership = { tenantId: org.tenantId, role: org.role, tenantSlug: org.tenantSlug };
     }
-    await startSession(req, reply, user.id, { tenantId: membership.tenantId });
+    await startSession(req, reply, user.id, { tenantId: membership.tenantId, method: "dev" });
     return { ok: true, userId: user.id, email: user.email, tenantId: membership.tenantId, role: membership.role };
   });
 

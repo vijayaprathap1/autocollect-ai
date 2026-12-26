@@ -169,7 +169,9 @@ export function Security() {
           </li>
           <li>
             Application errors are reported to our error monitoring so problems
-            are found and fixed quickly.
+            are found and fixed quickly. Email addresses, phone numbers,
+            card-like numbers and secrets are removed from error reports before
+            they leave our servers.
           </li>
         </ul>
       ),
@@ -178,12 +180,23 @@ export function Security() {
       id: "audit",
       title: "Audit trail",
       body: (
-        <p>
-          Team changes, integration connections, settings and template changes,
-          imports and data exports are recorded in your workspace&rsquo;s audit
-          log with who did it and when, and the activity feed shows every
-          reminder sent and every reply received.
-        </p>
+        <ul>
+          <li>
+            Team changes, integration connections, settings and template
+            changes, imports and data exports are recorded in your
+            workspace&rsquo;s audit log with who did it and when.
+          </li>
+          <li>
+            Admins see a <strong>security log</strong> in Settings &rarr; Team:
+            every sign-in (with method, device and IP address), failed sign-in,
+            password change and reset, two-factor change and device sign-out by
+            members of the workspace, kept for a year.
+          </li>
+          <li>
+            The activity feed shows every reminder sent and every reply
+            received.
+          </li>
+        </ul>
       ),
     },
     {

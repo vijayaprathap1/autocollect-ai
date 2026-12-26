@@ -233,6 +233,7 @@ export async function stripeLoginRoutes(app: FastifyInstance) {
               ip: req.ip,
               userAgent: req.headers["user-agent"],
               tenantId: membership.tenantId,
+              method: "stripe",
             });
         return { token, challenge, tenantId: membership.tenantId, userId, isNew, connected, verifyEmail };
       });
