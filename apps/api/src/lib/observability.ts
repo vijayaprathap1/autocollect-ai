@@ -79,6 +79,44 @@ export function parseSentryDsn(dsn: string): { envelopeUrl: string; publicKey: s
   }
 }
 
+/**
+ * Personal data and secrets must not leave our servers in error reports.
+ * Error text routinely carries them (a Postgres duplicate-key message includes
+ * the email, provider errors echo recipients), so every string in an error
+ * report goes through here before Sentry or the error webhook sees it.
+ */
+const SCRUB_PATTERNS: [RegExp, string][] = [
+  [/postgres(?:ql)?:\/\/[^\s:/@]+:[^\s@]+@/gi, "postgres://[credentials]@"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [secret]"],
+  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g, "[jwt]"],
+  [/\b(?:sk|rk|whsec)_(?:live|test)_[A-Za-z0-9]{6,}|\bsk-[A-Za-z0-9_-]{16,}/g, "[secret]"],
+  [/((?:password|passwd|secret|token|api[_-]?key|authorization|cookie)["']?\s*[=:]\s*["']?)[^\s"'&,;}]+/gi, "$1[redacted]"],
+  [/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]"],
+  [/\+\d[\d ().-]{7,18}\d/g, "[phone]"],
+  [/\b(?:\d[ -]?){12,18}\d\b/g, "[number]"],
+];
+
+export function scrubText(text: string): string {
+  let out = text;
+  for (const [re, sub] of SCRUB_PATTERNS) out = out.replace(re, sub);
+  return out;
+}
+
+const SENSITIVE_KEY = /pass|secret|token|authorization|cookie|email|phone|^ip$|api[_-]?key|card/i;
+
+/** Deep copy of `value` with sensitive keys redacted and every string scrubbed. */
+export function scrubValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return scrubText(value.slice(0, 2000));
+  if (value === null || typeof value !== "object") return value;
+  if (depth >= 4) return "[truncated]";
+  if (Array.isArray(value)) return value.slice(0, 50).map((v) => scrubValue(v, depth + 1));
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>).slice(0, 50)) {
+    out[k] = SENSITIVE_KEY.test(k) ? "[redacted]" : scrubValue(v, depth + 1);
+  }
+  return out;
+}
+
 export type CapturedError = {
   message: string;
   name?: string;
@@ -94,10 +132,10 @@ export type CapturedError = {
  */
 export async function captureException(err: unknown, context: Record<string, unknown> = {}): Promise<void> {
   const error: CapturedError = {
-    message: err instanceof Error ? err.message : String(err),
+    message: scrubText(err instanceof Error ? err.message : String(err)),
     name: err instanceof Error ? err.name : "Error",
-    stack: err instanceof Error ? err.stack?.slice(0, 4000) : undefined,
-    context,
+    stack: err instanceof Error && err.stack ? scrubText(err.stack.slice(0, 4000)) : undefined,
+    context: scrubValue(context) as Record<string, unknown>,
   };
   increment("autocollect_errors_total", 1, {
     name: (error.name ?? "Error").slice(0, 40),
@@ -119,7 +157,7 @@ export async function captureException(err: unknown, context: Record<string, unk
       environment: config.nodeEnv,
       message: { formatted: error.message.slice(0, 500) },
       exception: { values: [{ type: error.name, value: error.message.slice(0, 500) }] },
-      extra: context,
+      extra: error.context,
     });
     const body = `${header}\n${item}\n${event}\n`;
     tasks.push(
@@ -145,7 +183,7 @@ export async function captureException(err: unknown, context: Record<string, unk
           version: config.version,
           level: "error",
           message: error.message.slice(0, 500),
-          context,
+          context: error.context,
           at: new Date().toISOString(),
         }),
         signal: AbortSignal.timeout(3000),

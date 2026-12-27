@@ -11,7 +11,7 @@ import { cn } from "@/components/ui";
  * retention). Update them when that behaviour changes, and bump LAST_UPDATED.
  * OPERATOR is the legal party customers contract with.
  */
-export const LAST_UPDATED = "25 December 2026";
+export const LAST_UPDATED = "26 December 2026";
 /**
  * Where production data lives: the Neon database region, which the Vercel
  * functions are pinned next to (vercel.json "regions"). Change both together.
@@ -378,7 +378,7 @@ export function Privacy() {
           <li><strong>Messages:</strong> reminders sent from your workspace and the replies your customers send back.</li>
           <li><strong>Connection tokens:</strong> access tokens for the tools you connect, stored encrypted.</li>
           <li><strong>Billing:</strong> your plan and subscription status. Card details are handled by Stripe and never reach our servers.</li>
-          <li><strong>Technical logs:</strong> IP address, device and browser information, and a record of actions in your workspace, for security and troubleshooting.</li>
+          <li><strong>Technical logs:</strong> IP address, device and browser information, and a record of actions in your workspace, for security and troubleshooting. Sign-ins are shown to the admins of each workspace you belong to.</li>
         </ul>
       ),
     },
@@ -480,6 +480,7 @@ export function Privacy() {
           <li>Workspace data (customers, invoices, messages) is kept while your workspace is active.</li>
           <li>When you ask us to delete your workspace, we delete its data within 30 days, except records we must keep for tax, accounting or legal reasons.</li>
           <li>Sign-in sessions are removed when they expire. Password-reset and verification tokens are removed within 7 days of expiring.</li>
+          <li>Security log entries (sign-ins and account security changes, with IP address and device type) are kept for one year.</li>
           <li>Records of processed webhook events are removed after 30 days.</li>
         </ul>
       ),

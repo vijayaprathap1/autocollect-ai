@@ -1,6 +1,33 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { requireRole } from "../../plugins/tenant.js";
+import { SECURITY_ACTIONS } from "../../lib/security-audit.js";
 
 export async function activityRoutes(app: FastifyInstance) {
+  /** Sign-ins and account security changes for members of this workspace (admins only). */
+  app.get("/activity/security", { preHandler: requireRole("admin") }, async (req) => {
+    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) }).parse(req.query ?? {});
+    const rows = await req.db.query<{ id: string; actor: string | null; action: string; detail: Record<string, unknown> | null; created_at: string }>(
+      `SELECT id, actor, action, detail, created_at
+         FROM audit_log
+        WHERE tenant_id = $1 AND action = ANY($2::text[])
+        ORDER BY created_at DESC
+        LIMIT $3`,
+      [req.user.tenantId, SECURITY_ACTIONS, limit],
+    );
+    return {
+      events: rows.rows.map((r) => ({
+        id: r.id,
+        actor: r.actor,
+        action: r.action,
+        method: (r.detail?.method as string | undefined) ?? null,
+        ip: (r.detail?.ip as string | undefined) ?? null,
+        device: (r.detail?.device as string | undefined) ?? null,
+        createdAt: r.created_at,
+      })),
+    };
+  });
+
   app.get("/activity", async (req) => {
     const audit = await req.db.query<{
       id: string;
@@ -10,9 +37,9 @@ export async function activityRoutes(app: FastifyInstance) {
       created_at: string;
     }>(`SELECT id, actor, action, detail, created_at
          FROM audit_log
-        WHERE tenant_id = $1
+        WHERE tenant_id = $1 AND NOT (action = ANY($2::text[]))
         ORDER BY created_at DESC
-        LIMIT 30`, [req.user.tenantId]);
+        LIMIT 30`, [req.user.tenantId, SECURITY_ACTIONS]);
 
     const messages = await req.db.query<{
       id: string;

@@ -114,7 +114,7 @@ Answer from /security. Facts to reuse:
 | MFA | TOTP authenticator apps with recovery codes; Google sign-in |
 | Hosting / region | Vercel + Neon Postgres, South Korea (Seoul) |
 | Backups | Neon point-in-time restore (window set in Neon; see GO-LIVE 3.2) |
-| Logging / audit | Per-workspace audit log; error monitoring (Sentry) |
+| Logging / audit | Per-workspace audit log; admin security log of sign-ins (method, device, IP), failed sign-ins, password/2FA changes and device sign-outs, kept 1 year; error monitoring (Sentry) with emails, phones, card-like numbers and secrets scrubbed |
 | Data deletion | Self-serve export and deletion; removed within 30 days |
 | AI | OpenAI/Anthropic business APIs, which don't train on API data; AI output is a suggestion |
 | Vulnerability reports | support@botly.in, /.well-known/security.txt |

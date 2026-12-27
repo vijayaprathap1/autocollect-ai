@@ -137,6 +137,7 @@ export async function googleAuthRoutes(app: FastifyInstance) {
               ip: req.ip,
               userAgent: req.headers["user-agent"],
               tenantId: membership.tenantId,
+              method: "google",
             });
         return { token, challenge, isNew };
       });

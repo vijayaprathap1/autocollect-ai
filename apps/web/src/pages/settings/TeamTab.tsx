@@ -7,6 +7,7 @@ import { Alert, Field } from "@/components/auth";
 import { useToast } from "@/components/Toast";
 import { useMe } from "@/lib/me";
 import { timeAgo } from "@/lib/format";
+import { SecurityLog } from "./SecurityLog";
 import {
   changeMemberRole,
   getInvitations,
@@ -203,6 +204,8 @@ export function TeamTab() {
           )}
         </Card>
       )}
+
+      {isAdmin && <SecurityLog />}
 
       <Card>
         <h2 className="mb-1 text-lg font-semibold">Leave workspace</h2>

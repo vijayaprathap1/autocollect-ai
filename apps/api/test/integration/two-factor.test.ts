@@ -29,7 +29,7 @@ class Jar {
   }
 }
 
-async function call(jar: Jar | null, method: "GET" | "POST", url: string, body?: unknown) {
+async function call(jar: Jar | null, method: "GET" | "POST", url: string, body?: unknown, headers: Record<string, string> = {}) {
   const res = await app.inject({
     method,
     url,
@@ -38,6 +38,7 @@ async function call(jar: Jar | null, method: "GET" | "POST", url: string, body?:
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(jar ? { cookie: jar.header(), "x-requested-with": "test" } : {}),
       ...ORIGIN,
+      ...headers,
     },
   });
   jar?.store(res.headers["set-cookie"] as string | string[] | undefined);
@@ -104,5 +105,39 @@ describe("TOTP two-factor", () => {
       code: recoveryCodes[0],
     });
     expect(reused.status).toBe(401);
+  });
+
+  it("records sign-ins and account security changes in the workspace security log", async () => {
+    const email = `audit-${Date.now().toString(36)}@example.com`;
+    const password = "Str0ngPass!";
+    const ua = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" };
+    await call(null, "POST", "/auth/signup", { email, password, name: "Audit", organizationName: "Audit Co" });
+    const link = [...mail.join("\n").matchAll(/verify-email\?([^\s]+)/g)].pop();
+    const jar = new Jar();
+    await call(jar, "POST", "/auth/verify-email", { token: new URLSearchParams(link?.[1] ?? "").get("token") });
+
+    expect((await call(null, "POST", "/auth/login", { email, password: "wrong-password" }, ua)).status).toBe(401);
+    const second = new Jar();
+    expect((await call(second, "POST", "/auth/login", { email, password }, ua)).status).toBe(200);
+    expect((await call(jar, "POST", "/auth/sessions/revoke-others")).status).toBe(200);
+    expect((await call(jar, "POST", "/auth/change-password", { currentPassword: password, newPassword: "An0therPass!" })).status).toBe(200);
+
+    const log = await call(jar, "GET", "/activity/security");
+    expect(log.status).toBe(200);
+    const events = (log.body.events as { action: string; actor: string; method: string | null; device: string | null }[]).map((e) => [e.action, e.method]);
+    expect(events).toEqual([
+      ["password_changed", null],
+      ["other_sessions_revoked", null],
+      ["sign_in", "password"],
+      ["sign_in_failed", null],
+      ["sign_in", "email_link"],
+    ]);
+    const first = (log.body.events as { actor: string; device: string | null }[])[2];
+    expect(first).toMatchObject({ actor: email, device: "Chrome on Windows" });
+
+    // Security events stay out of the general activity feed.
+    const activity = await call(jar, "GET", "/activity");
+    const actions = (activity.body.audit as { action: string }[]).map((a) => a.action);
+    expect(actions).not.toContain("sign_in");
   });
 });
