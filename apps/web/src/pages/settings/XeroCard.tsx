@@ -15,10 +15,13 @@ import { timeAgo } from "@/lib/format";
 /** Xero: connect, sync, and optional payment write-back into a chosen bank account. */
 export function XeroCard({
   xero,
+  available,
   busy,
   setBusy,
 }: {
   xero: IntegrationDto | undefined;
+  /** False when Xero isn't set up on this server: shown as "coming soon". */
+  available: boolean;
   busy: string | null;
   setBusy: (v: string | null) => void;
 }) {
@@ -99,11 +102,14 @@ export function XeroCard({
                 {xero.status === "error" ? "reconnect needed" : xero.status}
               </Badge>
             )}
+            {!available && (!xero || xero.status === "disconnected") && <Badge tone="delivered">coming soon</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted">
             {active
               ? `${xero?.organisation ? `${xero.organisation} · ` : ""}Syncs every 15 minutes${xero?.lastSyncAt ? ` · last sync ${timeAgo(xero.lastSyncAt)}` : ""}.`
-              : "Pull sales invoices, contacts and payments from Xero automatically."}
+              : !available
+                ? "Xero is coming soon. Until then, export open invoices from Xero and use CSV import."
+                : "Pull sales invoices, contacts and payments from Xero automatically."}
           </p>
           {xero?.status === "error" && xero.lastError && (
             <p className="mt-1 text-xs text-danger">{xero.lastError}</p>
@@ -128,7 +134,7 @@ export function XeroCard({
               </Button>
             </>
           )}
-          {!active && (
+          {!active && (available || (xero && xero.status !== "disconnected")) && (
             <Button onClick={connect} disabled={busy !== null}>
               {busy === "xero"
                 ? "Redirecting…"

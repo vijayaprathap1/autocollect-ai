@@ -66,6 +66,24 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 - [ ] Before the 25th connected organisation: apply for **Xero App Store** certification (listing copy, screenshots, demo
       video, security self-assessment, support/privacy URLs). Takes a few weeks — start once the first UK/AU firm signs.
 
+## 3c. QuickBooks Online (US customers)
+
+The integration is built. Until the keys are set, Settings → Integrations shows QuickBooks as "coming soon".
+
+1. [ ] Sign up at **developer.intuit.com** (use the business email) → **Dashboard → Create an app** →
+       **QuickBooks Online and Payments**. Name it "AutoCollect AI". Scope: **Accounting** (`com.intuit.quickbooks.accounting`).
+2. [ ] **Development → Keys & credentials**: copy the sandbox **Client ID** and **Client Secret**, and add the redirect URI
+       `https://autocollect-ai-lake.vercel.app/api/integrations/qbo/callback` (later also the custom-domain version).
+3. [ ] Vercel → Settings → Environment Variables (Production): `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_ENV=sandbox`.
+       Redeploy, then Settings → Integrations → Connect QuickBooks with the free **sandbox company** Intuit creates for you.
+4. [ ] **Production → App details / compliance questionnaire** (Intuit reviews it before production keys work):
+       - Host domain `autocollect-ai-lake.vercel.app` (or the custom domain)
+       - Launch URL and Disconnect URL: `https://autocollect-ai-lake.vercel.app/settings?tab=integrations`
+       - EULA: `/terms` · Privacy policy: `/privacy` (full URLs)
+       - Security answers: see `docs/LISTINGS.md` (encryption, row-level security, OAuth only, no card data stored)
+5. [ ] Once approved: copy the **production** Client ID / Secret, add the same redirect URI under production, and set
+       `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_ENV=production` in Vercel. Redeploy. The "coming soon" label goes away by itself.
+
 ## 4. Monitoring and analytics (optional, free tiers)
 
 - [ ] **Sentry**: sentry.io → Node.js project → copy DSN → `SENTRY_DSN` in Vercel → redeploy.

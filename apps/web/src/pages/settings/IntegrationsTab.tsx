@@ -180,9 +180,14 @@ export function IntegrationsTab() {
             <div className="flex items-center gap-2 font-medium">
               QuickBooks Online
               {qbo && <Badge tone={qbo.status === "active" ? "paid" : "failed"}>{qbo.status === "error" ? "reconnect needed" : qbo.status}</Badge>}
+              {!qbo && data && !data.providers.qbo && <Badge tone="delivered">coming soon</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted">
-              {qbo ? `Syncs every 15 minutes${qbo.lastSyncAt ? ` · last sync ${timeAgo(qbo.lastSyncAt)}` : ""}.` : "Pull open invoices from QuickBooks Online automatically."}
+              {qbo
+                ? `Syncs every 15 minutes${qbo.lastSyncAt ? ` · last sync ${timeAgo(qbo.lastSyncAt)}` : ""}.`
+                : data && !data.providers.qbo
+                  ? "QuickBooks Online is coming soon. Until then, export open invoices from QuickBooks and use CSV import."
+                  : "Pull open invoices from QuickBooks Online automatically."}
             </p>
           </div>
           <div className="flex gap-2">
@@ -196,7 +201,7 @@ export function IntegrationsTab() {
                 </Button>
               </>
             )}
-            {(!qbo || qbo.status !== "active") && (
+            {(qbo ? qbo.status !== "active" : data?.providers.qbo) && (
               <Button onClick={() => redirect("qbo", qboConnect)} disabled={busy !== null}>
                 {busy === "qbo" ? "Redirecting…" : qbo ? "Reconnect" : "Connect QuickBooks"}
               </Button>
@@ -205,7 +210,7 @@ export function IntegrationsTab() {
         </div>
       </Card>
 
-      <XeroCard xero={xero} busy={busy} setBusy={setBusy} />
+      <XeroCard xero={xero} available={data?.providers.xero ?? false} busy={busy} setBusy={setBusy} />
 
       <Card>
         <CsvCard />

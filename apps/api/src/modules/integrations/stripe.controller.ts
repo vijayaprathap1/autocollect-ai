@@ -8,6 +8,8 @@ import { badRequest, notFound } from "../../lib/errors.js";
 import { decodeState, encodeState } from "../../lib/oauth.js";
 import { extractCookieToken, hashToken } from "../../lib/auth.js";
 import { smsEnabled, smsOffered } from "../../lib/sms.js";
+import { qboEnabled } from "../../lib/qbo.js";
+import { xeroEnabled } from "../../lib/xero.js";
 import { handleCheckoutCompleted, handleSubscriptionInvoicePaid, invoiceSubscriptionId, syncSubscription } from "../../lib/subscriptions.js";
 import {
   ingestStripeInvoice,
@@ -217,6 +219,8 @@ export async function stripeRoutes(app: FastifyInstance) {
         paymentAccountName: r.source === "xero" ? ((r.settings?.payment_account_name as string | undefined) ?? null) : null,
       })),
       sms: { enabled: smsEnabled, offered: smsOffered, mock: !smsEnabled, fromNumber: config.twilioFromNumber || null },
+      // Accounting connections that work on this server (dev-like envs use mocks); the UI shows "coming soon" otherwise.
+      providers: { qbo: qboEnabled || isDevLike, xero: xeroEnabled || isDevLike },
       stripe: { mode: stripeEnabled ? (config.stripeSecretKey.startsWith("sk_live") ? "live" : "test") : "mock" },
     };
   });
