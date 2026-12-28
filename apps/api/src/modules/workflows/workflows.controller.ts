@@ -4,8 +4,7 @@ import { requireRole } from "../../plugins/tenant.js";
 import { badRequest, notFound, assertUuid } from "../../lib/errors.js";
 import { draftReminderTemplates } from "../../lib/ai.js";
 import { ensureDefaultTemplates, linkDefaultWorkflowSteps } from "../../lib/default-sequence.js";
-import { smsEnabled } from "../../lib/sms.js";
-import { isProduction } from "../../config.js";
+import { smsOffered } from "../../lib/sms.js";
 import { unknownPlaceholders, TEMPLATE_VARIABLES } from "./render.js";
 import type { TenantTone, WorkflowStep } from "@autocollect/shared";
 
@@ -65,7 +64,7 @@ export async function workflowRoutes(app: FastifyInstance) {
     );
     return {
       workflows: rows.rows.map(toWorkflow),
-      smsAvailable: smsEnabled || !isProduction,
+      smsAvailable: smsOffered,
     };
   });
 
@@ -132,8 +131,8 @@ export async function workflowRoutes(app: FastifyInstance) {
         .map((s, i) => ({ order: i, delayDays: s.delayDays, channel: s.channel, templateId: s.templateId }));
       const delays = steps.map((s) => s.delayDays);
       if (new Set(delays).size !== delays.length) throw badRequest("Two steps can't be scheduled on the same day", "DUPLICATE_STEP_DAY");
-      if (steps.some((s) => s.channel === "sms") && isProduction && !smsEnabled) {
-        throw badRequest("SMS isn't configured for this account yet — use email steps", "SMS_NOT_CONFIGURED");
+      if (steps.some((s) => s.channel === "sms") && !smsOffered) {
+        throw badRequest("SMS reminders aren't available yet — use email steps", "SMS_NOT_CONFIGURED");
       }
       const templateIds = [...new Set(steps.map((s) => s.templateId).filter((t): t is string => Boolean(t)))];
       if (templateIds.length) {

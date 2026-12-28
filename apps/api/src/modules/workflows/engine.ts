@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { servicePool } from "../../lib/db.js";
 import { sendEmail, PermanentEmailError } from "../../lib/postmark.js";
-import { sendSms, PermanentSmsError } from "../../lib/sms.js";
+import { sendSms, PermanentSmsError, smsOffered } from "../../lib/sms.js";
 import { renderTemplate } from "./render.js";
 import { ApiError, badRequest, conflict, notFound } from "../../lib/errors.js";
 import { deductCredit, refundCredit } from "../../lib/billing.js";
@@ -265,7 +265,8 @@ async function processOne(inv: InvoiceForEngine, now: Date, force: boolean, ctx:
     return "noop";
   }
 
-  const channel: "email" | "sms" = step.channel === "sms" ? "sms" : "email";
+  // With SMS switched off (v1 is email-only), an SMS step is sent by email instead.
+  const channel: "email" | "sms" = step.channel === "sms" && smsOffered ? "sms" : "email";
   const recipient =
     channel === "sms" ? (inv.customer_sms_opt_out ? null : inv.customer_phone) : inv.customer_email;
   if (!recipient) {

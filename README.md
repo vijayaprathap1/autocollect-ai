@@ -1,6 +1,6 @@
 # AutoCollect AI
 
-**Automated B2B invoice chasing (dunning) for small businesses.** AutoCollect pulls in unpaid invoices, runs multi-step reminder workflows by email and SMS, triages customer replies, and shows what's overdue on one dashboard, so finance teams stop chasing payments by hand.
+**Automated B2B invoice chasing (dunning) for small businesses.** AutoCollect pulls in unpaid invoices, runs multi-step reminder workflows by email (SMS is built but switched off in v1; see `SMS_ENABLED`), triages customer replies, and shows what's overdue on one dashboard, so finance teams stop chasing payments by hand.
 
 > Status: working MVP, built solo end-to-end. Runs fully locally with seeded demo data.
 
@@ -8,7 +8,7 @@
 
 ## Why I built it
 
-Tools in this space (Chaser, YayPay, Invoiced) start at roughly $259–$500/month and cap users or workflows. AutoCollect is designed around **unlimited users and credit-based pricing** (1 credit per email, 2 per SMS), so a small team pays for what it sends, not for seats.
+Tools in this space (Chaser, YayPay, Invoiced) start at roughly $259–$500/month and cap users or workflows. AutoCollect is designed around **unlimited users and credit-based pricing** (1 credit per reminder), so a small team pays for what it sends, not for seats.
 
 ## What it does
 

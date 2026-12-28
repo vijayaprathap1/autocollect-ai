@@ -132,7 +132,8 @@ export const config = {
   billingProPriceId: env("BILLING_PRO_PRICE_ID"),
   billingAgencyPriceId: env("BILLING_AGENCY_PRICE_ID"),
 
-  // Twilio SMS
+  // Twilio SMS. v1 is email-only: SMS stays hidden and unused unless SMS_ENABLED=true.
+  smsFeatureEnabled: envBool("SMS_ENABLED", false),
   twilioAccountSid: env("TWILIO_ACCOUNT_SID"),
   twilioAuthToken: env("TWILIO_AUTH_TOKEN"),
   twilioFromNumber: env("TWILIO_FROM_NUMBER"),

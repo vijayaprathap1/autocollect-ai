@@ -31,7 +31,10 @@ function StepEditor({
 }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const [steps, setSteps] = useState<WorkflowStepDto[]>(workflow.steps.map((s) => ({ ...s })));
+  const [steps, setSteps] = useState<WorkflowStepDto[]>(
+    // SMS is off in v1: an existing SMS step opens as email (that's how it is sent).
+    workflow.steps.map((s) => ({ ...s, channel: s.channel === "sms" && !smsAvailable ? "email" : s.channel })),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -71,7 +74,7 @@ function StepEditor({
           </label>
           <select className="rounded-md border border-line px-2 py-1" value={step.channel} onChange={(e) => update(i, { channel: e.target.value })} aria-label="Channel">
             <option value="email">Email</option>
-            {(smsAvailable || step.channel === "sms") && <option value="sms">SMS</option>}
+            {smsAvailable && <option value="sms">SMS</option>}
           </select>
           <select className="min-w-0 rounded-md border border-line px-2 py-1" value={step.templateId ?? ""} onChange={(e) => update(i, { templateId: e.target.value || null })} aria-label="Template">
             <option value="">Choose a template…</option>

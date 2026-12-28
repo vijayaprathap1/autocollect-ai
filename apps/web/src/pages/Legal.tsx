@@ -11,7 +11,7 @@ import { cn } from "@/components/ui";
  * retention). Update them when that behaviour changes, and bump LAST_UPDATED.
  * OPERATOR is the legal party customers contract with.
  */
-export const LAST_UPDATED = "26 December 2026";
+export const LAST_UPDATED = "28 December 2026";
 /**
  * Where production data lives: the Neon database region, which the Vercel
  * functions are pinned next to (vercel.json "regions"). Change both together.
@@ -332,7 +332,6 @@ export const SUBPROCESSORS = [
   ["Intuit QuickBooks", "Invoice sync, only when you connect QuickBooks", "United States"],
   ["Xero", "Invoice and payment sync, only when you connect Xero", "New Zealand / United States"],
   ["OpenAI or Anthropic", "AI classification of replies and drafted responses, when enabled", "United States"],
-  ["Twilio", "SMS reminders, only when enabled for your workspace", "United States"],
   ["Google", "Sign-in, only when you choose “Continue with Google”", "United States"],
   ["Sentry", "Error monitoring (technical error details)", "United States"],
   ["PostHog", "Product usage counts per workspace, with no names, emails or invoice details", "United States"],

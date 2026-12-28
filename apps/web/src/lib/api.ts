@@ -224,7 +224,7 @@ export type IntegrationDto = {
 
 export type IntegrationsResponse = {
   integrations: IntegrationDto[];
-  sms: { enabled: boolean; mock: boolean; fromNumber: string | null };
+  sms: { enabled: boolean; offered: boolean; mock: boolean; fromNumber: string | null };
   stripe: { mode: "live" | "test" | "mock" };
 };
 
