@@ -1347,7 +1347,7 @@ export function Landing() {
                   <FeatureTitle
                     icon={ICONS.mail}
                     title="Automated dunning"
-                    body="Multi-step email and SMS sequences sent in your customer’s working hours, with a payment link in every message."
+                    body="Multi-step email sequences sent in your customer’s working hours, with a payment link in every message."
                   />
                   <SequenceVisual />
                 </Spotlight>

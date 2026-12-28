@@ -211,6 +211,8 @@ export function IntegrationsTab() {
         <CsvCard />
       </Card>
 
+      {/* SMS is off in v1 (email-only); the card returns when SMS_ENABLED is set. */}
+      {data?.sms.offered && (
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -228,6 +230,7 @@ export function IntegrationsTab() {
           </Link>
         </div>
       </Card>
+      )}
     </div>
   );
 }

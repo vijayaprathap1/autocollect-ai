@@ -87,6 +87,20 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 
 ---
 
+## Version 2 — after the first paying clients
+
+Version 1 is **email-only**, on purpose: B2B invoices are mostly paid by accounts teams who work from
+email, and every competitor (Chaser, Upflow, Paidnice) treats SMS as a paid extra. Revisit once
+clients ask for more channels.
+
+- [ ] **SMS** — already built, switched off. To turn on: set `SMS_ENABLED=true` plus the `TWILIO_*` keys
+      (US numbers need A2P 10DLC registration). Before that, make an SMS cost more credits than an
+      email (UK/EU texts cost about 5–10¢ each), or charge for SMS separately.
+- [ ] **Late fees and statutory interest** (UK late-payment law, EU €40 charge) in reminders.
+- [ ] **WhatsApp** — only if you target UK/EU small businesses, India or the Middle East. Needs Meta
+      business verification and approved message templates.
+- [ ] **Yearly billing** (about 2 months free) and prices in £/€ without VAT for UK/EU (Stripe Tax).
+
 ## Engineering still to build (Claude can do these on request)
 
 | Sprint | What | Status |

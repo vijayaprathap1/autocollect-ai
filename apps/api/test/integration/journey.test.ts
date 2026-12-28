@@ -161,6 +161,14 @@ d("Customer journey: onboarding to reminder email, reply and payment", () => {
     const wf = (w.body.workflows as { id: string; isDefault: boolean; steps: unknown[] }[]).find((x) => x.isDefault)!;
     expect(wf.steps).toHaveLength(4);
     ids.workflow = wf.id;
+
+    // v1 is email-only: SMS isn't offered and SMS steps can't be saved.
+    expect(w.body.smsAvailable).toBe(false);
+    const smsSteps = (wf.steps as Record<string, unknown>[]).map((s, i) => ({ ...s, channel: i === 0 ? "sms" : "email" }));
+    const sms = await call(owner, "PUT", `/workflows/${wf.id}`, { steps: smsSteps });
+    expect(sms.status).toBe(400);
+    expect(sms.body.error.code).toBe("SMS_NOT_CONFIGURED");
+    expect((await call(owner, "GET", "/integrations")).body.sms.offered).toBe(false);
     const en = await call(owner, "PUT", `/workflows/${wf.id}`, { enabled: true });
     expect(en.status).toBe(200);
     expect(en.body.workflow?.enabled ?? en.body.enabled).toBe(true);
@@ -238,6 +246,11 @@ d("Customer journey: onboarding to reminder email, reply and payment", () => {
   it("7. the dunning run sends rendered reminder emails and spends credits", async () => {
     const before = (await call(owner, "GET", "/me")).body.tenant.creditBalance as number;
     const mailBefore = mail.length;
+    // An SMS step saved before v1 (e.g. imported data) is sent by email while SMS is off.
+    await db.servicePool.query(
+      `UPDATE workflows SET steps = (SELECT jsonb_agg(s || '{"channel":"sms"}'::jsonb) FROM jsonb_array_elements(steps) s) WHERE tenant_id = $1`,
+      [tenantId],
+    );
     const res = await engine.runDunningDetailed(new Date());
     expect(res.skippedLease).toBe(false);
 
@@ -249,6 +262,7 @@ d("Customer journey: onboarding to reminder email, reply and payment", () => {
     for (const key of ["stripeInv", "csvInv", "disputeInv"]) {
       expect(byInvoice.get(ids[key])?.status, `reminder for ${key}`).toBe("sent");
       expect(byInvoice.get(ids[key])?.provider_msg_id).toBeTruthy();
+      expect(byInvoice.get(ids[key])?.channel, `channel for ${key}`).toBe("email");
     }
 
     const out = mail.slice(mailBefore).join("\n");

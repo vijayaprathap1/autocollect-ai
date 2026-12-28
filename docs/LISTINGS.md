@@ -31,7 +31,7 @@ pauses for disputes and records payments back in your books.
 > Chasing invoices is slow, awkward and easy to forget. AutoCollect AI does it for you.
 >
 > Connect your accounting system and AutoCollect AI picks up every unpaid invoice. It sends
-> polite, escalating reminders by email (and SMS if you want), at the right local time for each
+> polite, escalating reminders by email, at the right local time for each
 > customer, with a one-click payment link. When customers reply, AI reads the reply: a promise to
 > pay snoozes reminders until that date, and a dispute pauses them so your team can step in.
 > When an invoice is paid, reminders stop straight away, and the payment is recorded back in

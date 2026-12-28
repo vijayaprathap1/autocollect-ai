@@ -7,7 +7,7 @@ import { servicePool, withServiceTransaction, type Queryable } from "../../lib/d
 import { badRequest, notFound } from "../../lib/errors.js";
 import { decodeState, encodeState } from "../../lib/oauth.js";
 import { extractCookieToken, hashToken } from "../../lib/auth.js";
-import { smsEnabled } from "../../lib/sms.js";
+import { smsEnabled, smsOffered } from "../../lib/sms.js";
 import { handleCheckoutCompleted, handleSubscriptionInvoicePaid, invoiceSubscriptionId, syncSubscription } from "../../lib/subscriptions.js";
 import {
   ingestStripeInvoice,
@@ -216,7 +216,7 @@ export async function stripeRoutes(app: FastifyInstance) {
         paymentAccountId: r.source === "xero" ? ((r.settings?.payment_account_id as string | undefined) ?? null) : null,
         paymentAccountName: r.source === "xero" ? ((r.settings?.payment_account_name as string | undefined) ?? null) : null,
       })),
-      sms: { enabled: smsEnabled, mock: !smsEnabled, fromNumber: config.twilioFromNumber || null },
+      sms: { enabled: smsEnabled, offered: smsOffered, mock: !smsEnabled, fromNumber: config.twilioFromNumber || null },
       stripe: { mode: stripeEnabled ? (config.stripeSecretKey.startsWith("sk_live") ? "live" : "test") : "mock" },
     };
   });

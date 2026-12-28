@@ -7,7 +7,16 @@ import { fetchWithTimeout } from "./http.js";
  * Production NEVER fakes a send: an SMS step without Twilio fails permanently
  * (and workflow saves reject SMS steps when SMS isn't configured).
  */
-export const smsEnabled = Boolean(config.twilioAccountSid && config.twilioAuthToken && config.twilioFromNumber);
+const twilioConfigured = Boolean(config.twilioAccountSid && config.twilioAuthToken && config.twilioFromNumber);
+
+/**
+ * v1 is email-only. SMS is a product switch (SMS_ENABLED, default off) on top of Twilio config:
+ * - smsEnabled: real texts can be sent (switch on + Twilio configured).
+ * - smsOffered: SMS appears in the product (switch on, and Twilio configured or a dev-like env using the mock).
+ * With the switch off, existing SMS steps are sent by email instead.
+ */
+export const smsEnabled = config.smsFeatureEnabled && twilioConfigured;
+export const smsOffered = config.smsFeatureEnabled && (twilioConfigured || !isProduction);
 
 export class PermanentSmsError extends Error {
   constructor(message: string) {
