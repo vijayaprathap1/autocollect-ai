@@ -226,6 +226,8 @@ export type IntegrationsResponse = {
   integrations: IntegrationDto[];
   sms: { enabled: boolean; offered: boolean; mock: boolean; fromNumber: string | null };
   stripe: { mode: "live" | "test" | "mock" };
+  /** Whether each accounting connection is set up on this server. */
+  providers: { qbo: boolean; xero: boolean };
 };
 
 export const getIntegrations = () => api.get<IntegrationsResponse>("/integrations");

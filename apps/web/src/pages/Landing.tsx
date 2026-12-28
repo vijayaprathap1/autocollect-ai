@@ -37,7 +37,15 @@ const PLANS = [
     name: "Firm",
     price: 399,
     blurb: "For bookkeepers and agencies collecting for clients.",
-    features: ["Unlimited invoices", "20,000 reminders a month", "Unlimited seats", "White-label branding"],
+    features: [
+      "Unlimited invoices",
+      "20,000 reminders a month",
+      "Unlimited seats",
+      "Client workspaces, each with 1,000 reminders a month",
+      "Monthly report emailed to each client",
+      "All clients in one overview",
+      "White-label branding",
+    ],
     cta: "Start with Firm",
   },
 ];
@@ -1235,7 +1243,7 @@ export function Landing() {
                 style={{ animationDelay: "160ms" }}
                 className="mx-auto mt-6 max-w-2xl animate-rise text-pretty text-base leading-relaxed text-slate-400 motion-reduce:animate-none sm:mt-7 sm:text-xl"
               >
-                AutoCollect sends well-timed reminders with a one-click payment link, <Marker>reads every reply with AI</Marker>, and gives your finance team one place to work
+                AutoCollect sends well-timed reminder emails with a one-click payment link when you connect Stripe, <Marker>reads every reply with AI</Marker>, and gives your finance team one place to work
                 disputes, promises, cash and credit.
               </p>
               <div
@@ -1272,7 +1280,7 @@ export function Landing() {
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 lg:px-8 py-8 md:flex-row md:justify-between md:gap-5 md:py-9">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Brings invoices in from</p>
               <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-center text-base font-semibold tracking-tight text-slate-400 min-[520px]:flex min-[520px]:flex-wrap min-[520px]:justify-center sm:gap-x-12 sm:text-lg">
-                {["Stripe", "QuickBooks Online", "CSV import", "Bank receipts"].map((n) => (
+                {["Stripe", "QuickBooks Online", "CSV import"].map((n) => (
                   <li key={n} className="transition-colors hover:text-white">
                     {n}
                   </li>
@@ -1347,7 +1355,7 @@ export function Landing() {
                   <FeatureTitle
                     icon={ICONS.mail}
                     title="Automated dunning"
-                    body="Multi-step email sequences sent in your customer’s working hours, with a payment link in every message."
+                    body="Multi-step email sequences sent in your customer’s working hours, with a one-click payment link when Stripe is connected."
                   />
                   <SequenceVisual />
                 </Spotlight>
@@ -1428,7 +1436,7 @@ export function Landing() {
                 },
                 {
                   title: "Let it run",
-                  body: "Reminders go out on schedule with a payment link. Replies are read and routed. The moment an invoice is paid, its sequence stops.",
+                  body: "Reminders go out on schedule, with a payment link when Stripe is connected. Replies are read and routed. The moment an invoice is paid, its sequence stops.",
                 },
               ].map((s, i) => (
                 <Reveal as="li" key={s.title} delay={i * 120} className="relative flex gap-4 text-left md:block md:text-center">
@@ -1544,11 +1552,11 @@ export function Landing() {
                   body: "Choose the timezone and send hour and skip weekends, so reminders arrive at the start of your customer’s day.",
                 },
                 { icon: ICONS.globe, title: "Their currency", body: "Each invoice is tracked and chased in the currency it was issued in, whatever its source." },
-                { icon: ICONS.link, title: "One click to pay", body: "Every reminder carries a payment link, so settling the invoice takes less effort than replying to it." },
+                { icon: ICONS.link, title: "One click to pay", body: "Connect Stripe and every reminder carries a payment link, so settling the invoice takes less effort than replying to it." },
                 {
                   icon: ICONS.stop,
                   title: "Stops when they pay",
-                  body: "Payment in Stripe, a completed payment link, a zero QuickBooks balance or “Mark paid” ends the sequence.",
+                  body: "Payment in Stripe, a completed payment link, a zero QuickBooks balance, a matched bank receipt or “Mark paid” ends the sequence.",
                 },
                 {
                   icon: ICONS.layers,

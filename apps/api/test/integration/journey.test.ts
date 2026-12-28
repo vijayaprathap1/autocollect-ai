@@ -168,7 +168,10 @@ d("Customer journey: onboarding to reminder email, reply and payment", () => {
     const sms = await call(owner, "PUT", `/workflows/${wf.id}`, { steps: smsSteps });
     expect(sms.status).toBe(400);
     expect(sms.body.error.code).toBe("SMS_NOT_CONFIGURED");
-    expect((await call(owner, "GET", "/integrations")).body.sms.offered).toBe(false);
+    const integ = (await call(owner, "GET", "/integrations")).body;
+    expect(integ.sms.offered).toBe(false);
+    // Test env is dev-like, so QuickBooks/Xero mocks count as available (production needs keys).
+    expect(integ.providers).toEqual({ qbo: true, xero: true });
     const en = await call(owner, "PUT", `/workflows/${wf.id}`, { enabled: true });
     expect(en.status).toBe(200);
     expect(en.body.workflow?.enabled ?? en.body.enabled).toBe(true);
