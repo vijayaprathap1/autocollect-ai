@@ -16,7 +16,10 @@ export const LAST_UPDATED = "28 December 2026";
  * Where production data lives: the Neon database region, which the Vercel
  * functions are pinned next to (vercel.json "regions"). Change both together.
  */
-export const DATA_LOCATION = "South Korea (Seoul)";
+/** Where customer data lives (Vercel fra1 + Neon/Upstash eu-central-1). Keep in sync with vercel.json `regions`. */
+export const DATA_REGION = "EU (Frankfurt, Germany)";
+/** For use inside a sentence: "data is stored in the EU (Frankfurt, Germany)". */
+export const DATA_LOCATION = `the ${DATA_REGION}`;
 export const OPERATOR = "an individual proprietor based in India, trading as AutoCollect AI";
 
 export const Mail = () => (
@@ -324,11 +327,11 @@ export function Terms() {
 // ─── Privacy Policy ──────────────────────────────────────────────────────────
 
 export const SUBPROCESSORS = [
-  ["Vercel", "Application hosting", DATA_LOCATION],
-  ["Neon", "Database hosting", DATA_LOCATION],
+  ["Vercel", "Application hosting", DATA_REGION],
+  ["Neon", "Database hosting", DATA_REGION],
   ["Postmark (ActiveCampaign)", "Sending and receiving email", "United States"],
   ["Stripe", "Subscription billing; invoice sync and payment links when you connect Stripe", "United States"],
-  ["Upstash", "Rate limiting (IP addresses, kept for minutes)", "United States"],
+  ["Upstash", "Rate limiting (IP addresses, kept for minutes)", DATA_REGION],
   ["Intuit QuickBooks", "Invoice sync, only when you connect QuickBooks", "United States"],
   ["Xero", "Invoice and payment sync, only when you connect Xero", "New Zealand / United States"],
   ["OpenAI or Anthropic", "AI classification of replies and drafted responses, when enabled", "United States"],

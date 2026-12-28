@@ -50,9 +50,18 @@ The old $29 / $59 / $199 prices still exist on the same products. Existing subsc
 
 ## 3a. Trust pages (before marketplace listings or larger customers)
 
-- [ ] **Confirm the data location.** The site now says data is stored in **South Korea (Seoul)**, matching `vercel.json`
-      (`icn1`, "next to the database"). Check Neon → project → region. If it is different, change `DATA_LOCATION` in
-      `apps/web/src/pages/Legal.tsx` and `regions` in `vercel.json`.
+- [ ] **Move hosting to the EU (Frankfurt)** — the customers are in the US and Europe, so Seoul is the wrong place.
+      The code change is ready on branch `chore/eu-region` (`vercel.json` → `fra1`, site copy → "EU (Frankfurt, Germany)").
+      **Do steps 1–4 first, then merge that PR**, so the site never claims a location that isn't true yet:
+      1. Neon → **New project** → region **AWS Europe Central 1 (Frankfurt)**, Postgres 17. Repeat GO-LIVE
+         Phase 3, steps 3.3–3.5, on the new project (direct URL, `db:migrate`, `db:roles`, build the 3 URLs).
+         Nothing to copy over if there are no real customers yet; otherwise `pg_dump` the old database into the new one
+         before step 3.
+      2. Upstash → **new Redis database** in **eu-central-1 (Frankfurt)**; copy its TLS `rediss://` URL (GO-LIVE Phase 4).
+      3. Vercel → Environment Variables (Production): replace `DATABASE_URL`, `SERVICE_DATABASE_URL`,
+         `MIGRATION_DATABASE_URL` and `REDIS_URL`.
+      4. Merge the `chore/eu-region` PR (this redeploys in `fra1`). Check `/api/health`, sign up, send a test reminder.
+      5. After a week with no problems, delete the old Seoul Neon project and Upstash database.
 - [ ] Have a lawyer review `/dpa` (and `/terms`, `/privacy`) before relying on them with EU/UK customers.
 - [ ] Status page: create a free one (Better Stack or UptimeRobot) monitoring `/api/health`, then set `VITE_STATUS_URL`
       in Vercel (Production) and redeploy. A **Status** link appears in the footer.

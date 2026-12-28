@@ -88,7 +88,7 @@ required by Xero and strongly recommended elsewhere.
 ## Intuit QuickBooks App Store
 
 - [ ] Production keys need Intuit's **app assessment** questionnaire (security, data use,
-      hosting). Answer from /security and /privacy. Data is hosted in South Korea (Seoul),
+      hosting). Answer from /security and /privacy. Data is hosted in the EU (Frankfurt, Germany),
       sub-processors are mainly in the US.
 - [ ] Listing: copy above, logo, 3–5 screenshots, a short video, support email, "Get app now"
       URL = /signup, Launch URL = /settings?tab=integrations.
@@ -112,7 +112,7 @@ Answer from /security. Facts to reuse:
 | Encryption at rest | Database encrypted by Neon; OAuth tokens and 2FA secrets AES-256-GCM in the application, keys rotatable |
 | Passwords | argon2id |
 | MFA | TOTP authenticator apps with recovery codes; Google sign-in |
-| Hosting / region | Vercel + Neon Postgres, South Korea (Seoul) |
+| Hosting / region | Vercel + Neon Postgres + Upstash, EU (Frankfurt, Germany) |
 | Backups | Neon point-in-time restore (window set in Neon; see GO-LIVE 3.2) |
 | Logging / audit | Per-workspace audit log; admin security log of sign-ins (method, device, IP), failed sign-ins, password/2FA changes and device sign-outs, kept 1 year; error monitoring (Sentry) with emails, phones, card-like numbers and secrets scrubbed |
 | Data deletion | Self-serve export and deletion; removed within 30 days |
