@@ -124,11 +124,12 @@ Steps:
    (`RUN_SCHEDULER=true`) or as `node dist/worker.js`. Jobs are leased (`SKIP LOCKED`),
    so a crash retries without double-charging a reminder credit. On Vercel, nothing
    stays resident. The committed `vercel.json` cron calls `/api/cron/dunning` once a
-   day at 06:00 UTC, which enqueues the job queue and runs it inside that request.
-   That daily schedule is what production uses. A 5-minute schedule (`*/5 * * * *`)
+   day at 17:00 UTC, which enqueues the job queue and runs it inside that request.
+   17:00 UTC is inside US working hours in every mainland time zone. On its own it means
+   one send a day; set the `CRON_URL` and `CRON_SECRET` repository secrets and the GitHub
+   Actions workflow calls the same endpoint every 15 minutes. A 5-minute schedule (`*/5 * * * *`)
    needs a Vercel plan that allows sub-daily crons. Otherwise run `node dist/worker.js`
-   on a VM or container with `RUN_SCHEDULER=false` on the web replicas. The GitHub
-   Actions workflow is a manual backup only.
+   on a VM or container with `RUN_SCHEDULER=false` on the web replicas.
 
 Limits to know: 60 s per invocation (dunning is time-budgeted and resumes on the next trigger). Rate limits
 are counted per function instance unless `REDIS_URL` is set — create a free Upstash Redis database (Vercel

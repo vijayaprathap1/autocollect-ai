@@ -286,14 +286,15 @@ Reminders are sent by the Postgres job worker. On Docker / a VM the API process 
 
 **Option B — Vercel Cron (Pro plan)**
 - [ ] 8.1 Change the `crons` schedule for `/api/cron/dunning` in `vercel.json`
-  from `0 6 * * *` to `*/5 * * * *`, merge, and deploy. Vercel sends `CRON_SECRET`.
+  from `0 17 * * *` to `*/5 * * * *`, merge, and deploy. Vercel sends `CRON_SECRET`.
 
-**Option C — manual backup**
+**Option C — GitHub Actions, every 15 minutes (works with the once-a-day Vercel cron)**
 - [ ] 8.1 GitHub → repo → **Settings → Secrets → Actions**:
   - `CRON_URL` = `https://app.yourdomain.com/api/cron/dunning`
   - `CRON_SECRET` = value from 2.3
-- [ ] 8.2 **Actions → Scheduled jobs → Run workflow**. The workflow is manual only;
-  it is not on a 5-minute schedule.
+- [ ] 8.2 **Actions → Scheduled jobs → Run workflow** once to test it. After that it runs
+  every 15 minutes by itself. Without the two secrets it does nothing, and reminders go out
+  once a day at 17:00 UTC (noon Eastern, 9 am Pacific in winter).
 
 - [ ] 8.3 Check it's alive: after 10 minutes, Vercel → project → **Logs**, filter
   `/api/cron/dunning` → entries with status 200.
