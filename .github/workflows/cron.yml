@@ -1,11 +1,16 @@
 name: Scheduled jobs
 
-# The reminder worker lives in the app (`npm run worker`, or the API process
-# when RUN_SCHEDULER=true). It leases jobs in Postgres, so this workflow is no
-# longer required. workflow_dispatch remains as a manual backup for a serverless
-# deploy that has no resident process: set CRON_URL and CRON_SECRET, then run
-# the workflow by hand.
+# On a serverless deploy (Vercel) nothing stays resident, and the daily Vercel
+# cron can only send once a day. This workflow calls the same endpoint every
+# 15 minutes so reminders go out close to each workspace's chosen send hour.
+# It does nothing until the CRON_URL and CRON_SECRET repository secrets are set.
+# Jobs are leased in Postgres, so overlapping triggers never send twice.
+# Hosts that run the worker (`npm run worker` or RUN_SCHEDULER=true) don't need it.
+# GitHub can start scheduled runs late, and pauses them in public repositories
+# after 60 days without activity.
 on:
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 concurrency:

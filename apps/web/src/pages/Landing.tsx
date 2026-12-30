@@ -4,19 +4,32 @@ import { useQuery } from "@tanstack/react-query";
 import "@fontsource-variable/inter";
 import { fetchMe } from "@/lib/api";
 import { cn } from "@/components/ui";
-import { Logo, SiteFooter, btnGhost, btnInverse, btnOnDark, btnPrimary } from "@/components/marketing";
+import { CONTACT_EMAIL, Logo, SiteFooter, btnGhost, btnInverse, btnOnDark, btnPrimary } from "@/components/marketing";
 
 /**
  * Public marketing page at "/". Everything it claims mirrors real behaviour:
  * the reminder sequence is the default workflow, the reply outcomes and the
  * 80% review bar are the inbound service's reply-safety gate, the platform
- * cards are shipped modules, and PLANS matches apps/api/src/lib/billing.ts.
+ * cards are shipped modules, and the self-serve PLANS match apps/api/src/lib/billing.ts.
  * Figures in product illustrations are sample data and are labelled as such;
  * the time calculator only multiplies the visitor's own numbers.
  */
 
-// Keep in sync with PLANS in apps/api/src/lib/billing.ts.
-const PLANS = [
+type Plan = {
+  name: string;
+  price: number;
+  unit?: string;
+  blurb: string;
+  features: string[];
+  cta: string;
+  featured?: boolean;
+  /** Sold by conversation, not self-serve checkout: the button emails us. */
+  contact?: boolean;
+};
+
+// Starter, Growth and Pro: keep in sync with PLANS in apps/api/src/lib/billing.ts.
+// "Done for you" is a service we run for bookkeeping firms, invoiced by hand.
+const PLANS: Plan[] = [
   { name: "Starter", price: 0, blurb: "Try it on real invoices.", features: ["25 open invoices", "50 reminders a month", "1 seat"], cta: "Start free" },
   {
     name: "Growth",
@@ -34,19 +47,20 @@ const PLANS = [
     cta: "Start with Pro",
   },
   {
-    name: "Firm",
-    price: 399,
-    blurb: "For bookkeepers and agencies collecting for clients.",
+    name: "Done for you",
+    price: 149,
+    unit: "/ client / mo",
+    blurb: "For bookkeeping firms. We do the follow-up under your firm’s name.",
     features: [
-      "Unlimited invoices",
-      "20,000 reminders a month",
-      "Unlimited seats",
-      "Client workspaces, each with 1,000 reminders a month",
-      "Monthly report emailed to each client",
-      "All clients in one overview",
-      "White-label branding",
+      "Up to 30 overdue invoices per client",
+      "You approve every message template",
+      "We read and sort every reply",
+      "Disputes paused and sent to you",
+      "A report every Friday",
+      "No software for your team to learn",
     ],
-    cta: "Start with Firm",
+    cta: "Contact us",
+    contact: true,
   },
 ];
 
@@ -133,7 +147,7 @@ const COMPARISON: [string, string, string, string][] = [
 const FAQS = [
   {
     q: "How does the paid-faster guarantee work?",
-    a: "On a paid plan, enter your usual days-to-pay (invoice date to payment) in the dashboard within 14 days of starting; it then locks. We compare it with invoices AutoCollect chased that were paid in the following 60 days, once at least 5 have been paid. If they weren’t paid at least 14 days faster, email us and your next 3 months on your plan are free.",
+    a: "On Growth or Pro, enter your usual days-to-pay (invoice date to payment) in the dashboard within 14 days of starting; it then locks. We compare it with invoices AutoCollect chased that were paid in the following 60 days, once at least 5 have been paid. If they weren’t paid at least 14 days faster, email us and your next 3 months on your plan are free.",
   },
   {
     q: "Will this annoy my customers?",
@@ -157,7 +171,7 @@ const FAQS = [
   },
   {
     q: "Do I need to talk to sales or book a demo?",
-    a: "No. You can sign up, import invoices and send your first reminder on the free plan without speaking to anyone. If you do have a question, email us and a person will answer.",
+    a: "Not for the software. You can sign up, import invoices and send your first reminder on the free plan without speaking to anyone. Done for you is a service for bookkeeping firms, so email us and we will talk through your first client.",
   },
   {
     q: "What is a reminder credit?",
@@ -1693,15 +1707,15 @@ export function Landing() {
               <div>
                 <p className="text-lg font-semibold text-navy">Paid 2 weeks faster in 60 days, or 3 months free.</p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  Set your usual days-to-pay when you start. If invoices AutoCollect chases aren’t paid at least 14 days faster within 60 days, your next 3 months on a paid plan
-                  are free.{" "}
+                  Set your usual days-to-pay when you start. If invoices AutoCollect chases aren’t paid at least 14 days faster within 60 days, your next 3 months on
+                  Growth or Pro are free.{" "}
                   <a href="#faq" className="font-medium text-primary underline-offset-2 hover:underline">
                     How it’s measured
                   </a>
                 </p>
               </div>
             </Reveal>
-            <p className="mt-8 text-center text-sm text-slate-500">Every account starts on Starter. Paid plans are billed monthly through Stripe.</p>
+            <p className="mt-8 text-center text-sm text-slate-500">Every account starts on Starter. Growth and Pro are billed monthly through Stripe. Done for you is invoiced directly.</p>
           </div>
         </section>
 
@@ -1777,7 +1791,7 @@ export function Landing() {
   );
 }
 
-function PlanCard({ plan: p, signedIn }: { plan: (typeof PLANS)[number]; signedIn: boolean }) {
+function PlanCard({ plan: p, signedIn }: { plan: Plan; signedIn: boolean }) {
   return (
     <div
       className={cn(
@@ -1794,7 +1808,7 @@ function PlanCard({ plan: p, signedIn }: { plan: (typeof PLANS)[number]; signedI
       </div>
       <p className="relative mt-5 flex items-baseline gap-1">
         <span className={cn("text-5xl font-semibold tracking-[-0.04em]", p.featured ? "text-white" : "text-navy")}>${p.price}</span>
-        <span className={cn("text-sm", p.featured ? "text-slate-400" : "text-slate-500")}>/ month</span>
+        <span className={cn("text-sm", p.featured ? "text-slate-400" : "text-slate-500")}>{p.unit ?? "/ month"}</span>
       </p>
       <p className={cn("relative mt-2 text-sm", p.featured ? "text-slate-400" : "text-slate-500")}>{p.blurb}</p>
       <div className={cn("relative my-6 h-px", p.featured ? "bg-white/10" : "bg-slate-200")} />
@@ -1813,9 +1827,18 @@ function PlanCard({ plan: p, signedIn }: { plan: (typeof PLANS)[number]; signedI
           </li>
         ))}
       </ul>
-      <Link to={signedIn ? "/settings?tab=billing" : "/signup"} className={cn(p.featured ? btnInverse : btnGhost, "relative mt-8 w-full py-3")}>
-        {signedIn ? "Manage plan" : p.cta}
-      </Link>
+      {p.contact ? (
+        <a
+          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Done-for-you invoice follow-up")}`}
+          className={cn(btnGhost, "relative mt-8 w-full py-3")}
+        >
+          {p.cta}
+        </a>
+      ) : (
+        <Link to={signedIn ? "/settings?tab=billing" : "/signup"} className={cn(p.featured ? btnInverse : btnGhost, "relative mt-8 w-full py-3")}>
+          {signedIn ? "Manage plan" : p.cta}
+        </Link>
+      )}
     </div>
   );
 }
