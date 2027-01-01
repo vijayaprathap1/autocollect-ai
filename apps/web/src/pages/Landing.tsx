@@ -7,7 +7,7 @@ import { cn } from "@/components/ui";
 import { CONTACT_EMAIL, Logo, SiteFooter, btnGhost, btnInverse, btnOnDark, btnPrimary } from "@/components/marketing";
 
 /**
- * Public marketing page at "/". Everything it claims mirrors real behaviour:
+ * Software marketing page at "/software" (the homepage is Service.tsx). Everything it claims mirrors real behaviour:
  * the reminder sequence is the default workflow, the reply outcomes and the
  * 80% review bar are the inbound service's reply-safety gate, the platform
  * cards are shipped modules, and the self-serve PLANS match apps/api/src/lib/billing.ts.
@@ -1095,6 +1095,15 @@ export function Landing() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Reached by direct link only: keep it out of search results.
+  useEffect(() => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.appendChild(robots);
+    return () => robots.remove();
+  }, []);
+
   // Mobile sticky CTA: visible once the hero is gone, hidden again at the closing CTA and footer.
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -1151,7 +1160,7 @@ export function Landing() {
           className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] lg:pl-[max(2rem,env(safe-area-inset-left))] lg:pr-[max(2rem,env(safe-area-inset-right))]"
           aria-label="Main"
         >
-          <Link to="/" aria-label="AutoCollect AI home" className="shrink-0">
+          <Link to="/software" aria-label="AutoCollect AI home" className="shrink-0">
             <Logo light />
           </Link>
           <div className="hidden items-center gap-0.5 lg:flex">
@@ -1771,7 +1780,7 @@ export function Landing() {
         </section>
       </main>
 
-      <SiteFooter links={NAV_LINKS} dark />
+      <SiteFooter links={NAV_LINKS} homeTo="/software" dark />
 
       {/* Mobile and tablet sticky call to action */}
       {showStickyCta && !menuOpen && (
