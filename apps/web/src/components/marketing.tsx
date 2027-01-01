@@ -53,13 +53,13 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-export function SiteFooter({ links = [], dark = false }: { links?: { href: string; label: string }[]; dark?: boolean }) {
+export function SiteFooter({ links = [], dark = false, homeTo = "/" }: { links?: { href: string; label: string }[]; dark?: boolean; homeTo?: string }) {
   const linkClass = dark ? "text-slate-400 transition-colors hover:text-white" : "text-muted transition-colors hover:text-ink";
   return (
     <footer className={cn("border-t", dark ? "border-white/10 bg-[#070A14]" : "border-slate-200 bg-white")}>
       <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:px-8 py-14 md:grid-cols-[1.4fr_2fr]">
         <div>
-          <Link to="/" aria-label="AutoCollect AI home">
+          <Link to={homeTo} aria-label="AutoCollect AI home">
             <Logo light={dark} />
           </Link>
           <p className={cn("mt-4 max-w-xs text-sm leading-relaxed", dark ? "text-slate-400" : "text-muted")}>

@@ -14,6 +14,7 @@ import { installGlobalErrorReporting } from "./lib/report-error";
 installGlobalErrorReporting();
 
 // Route-level code splitting: the signed-out pages stay tiny.
+const Service = lazy(() => import("./pages/Service").then((m) => ({ default: m.Service })));
 const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
@@ -90,8 +91,10 @@ createRoot(document.getElementById("root")!).render(
       <ToastProvider>
         <BrowserRouter>
           <Routes>
-            {/* Public marketing page (signed-in visitors get a link back to the app) */}
-            <Route path="/" element={<Page><Landing /></Page>} />
+            {/* Public homepage: the follow-up service for bookkeeping firms */}
+            <Route path="/" element={<Page><Service /></Page>} />
+            {/* Software marketing page, reached by direct link only (signed-in visitors get a link back to the app) */}
+            <Route path="/software" element={<Page><Landing /></Page>} />
             <Route path="/terms" element={<Page><Terms /></Page>} />
             <Route path="/privacy" element={<Page><Privacy /></Page>} />
             <Route path="/security" element={<Page><Security /></Page>} />
